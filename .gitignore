@@ -7,3 +7,25 @@ tmp/
 .env
 .env.*
 !.env.example
+
+# Local research documents and upstream source downloads
+/参考资料/
+/论文设计_*.pdf
+/datasets/public/**/source-data.xlsx
+/datasets/public/**/source-data.rar
+/datasets/public/**/original/
+/datasets/public/sem/original-figure2.png
+/datasets/public/sem/article-fulltext.xml
+
+# Editor, OS and development outputs
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+/docs/初始版本范围.md
+/docs/v0.2验证记录.md

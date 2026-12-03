@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / 'data'
 DATA.mkdir(exist_ok=True)
 DB = DATA / 'workspace.sqlite3'
-app = FastAPI(title='材料表征协同解析', version='0.3.0')
+app = FastAPI(title='材料表征协同解析')
 app.mount('/static', StaticFiles(directory=ROOT / 'static'), name='static')
 
 
@@ -150,7 +150,7 @@ async def import_sample(file: UploadFile = File(...), kind: str = Form(...), nam
             if np.any(np.diff(array[:, 0]) <= 0):
                 raise ValueError('结合能不能重复')
             if array[0, 0] > 136 or array[-1, 0] < 146:
-                raise ValueError('首版支持 Pb 4f，谱区须覆盖 136–146 eV')
+                raise ValueError('支持 Pb 4f，谱区须覆盖 136–146 eV')
             if np.ptp(array[:, 1]) <= 0:
                 raise ValueError('强度没有变化，无法拟合')
             data = {'x': array[:, 0].tolist(), 'y': array[:, 1].tolist()}

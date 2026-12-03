@@ -2,15 +2,15 @@
 
 下载和核对日期：2026-12-03。
 
-本次增加的是**真实实验的已发表 SEM 图像面板**，不是合成图，也不是仪器原始采集文件。图像来自当前系统已有的 Nature Communications 2023 论文，因此可与 Control / LOS 的 XPS 等数据按**处理组**关联；来源没有证明同一物理试片，不能提升为同片证据。
+示例使用的是**真实实验的已发表 SEM 图像面板**，不是合成图，也不是仪器原始采集文件。图像来自当前系统已有的 Nature Communications 2023 论文，因此可与 Control / LOS 的 XPS 等数据按**处理组**关联；来源没有证明同一物理试片，不能提升为同片证据。
 
 ## 原始发表来源
 
 Tian Chen 等，*Inhibition of defect-induced α-to-δ phase transition for efficient and stable formamidinium perovskite solar cells*，Nature Communications 14, 6125 (2023)，DOI：[10.1038/s41467-023-41853-y](https://doi.org/10.1038/s41467-023-41853-y)。
 
 - [论文与 Fig. 2 图注](https://www.nature.com/articles/s41467-023-41853-y)：Fig. 2a 是 Control 钙钛矿薄膜的俯视 SEM，Fig. 2b 是 LOS 薄膜的俯视 SEM。面板内分别标注 1 μm 标尺。Fig. 2c/d 为 HR-TEM，不纳入 SEM 示例。
-- [出版方 Figure 2 原图](https://media.springernature.com/full/springer-static/image/art%3A10.1038%2Fs41467-023-41853-y/MediaObjects/41467_2023_41853_Fig2_HTML.png)，1751 × 982 px，保存在 `datasets/public/sem/original-figure2.png`。
-- 论文许可为 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，已在 [Europe PMC 镜像的作者全文 XML](https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10543379/fullTextXML) 中核对 `<license>` 与 Fig. 2 图注。全文 XML 保存为 `datasets/public/sem/article-fulltext.xml`。保留作者、来源、许可并注明裁剪处理；未见 Fig. 2 另行第三方版权声明。
+- [出版方 Figure 2 原图](https://media.springernature.com/full/springer-static/image/art%3A10.1038%2Fs41467-023-41853-y/MediaObjects/41467_2023_41853_Fig2_HTML.png)，1751 × 982 px，下载后保存为 `datasets/public/sem/original-figure2.png`。
+- 论文许可为 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，已在 [Europe PMC 镜像的作者全文 XML](https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10543379/fullTextXML) 中核对 `<license>` 与 Fig. 2 图注。全文 XML 可下载保存为 `datasets/public/sem/article-fulltext.xml`。保留作者、来源、许可并注明裁剪处理；未见 Fig. 2 另行第三方版权声明。
 
 ## 实际裁剪与尺度
 
