@@ -13,10 +13,11 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field
 
-from .analysis import diagnosis, image_uri, profile, sem_candidates, summarize, xps_candidates
+from .analysis import diagnosis, image_uri, sem_candidates, summarize, xps_candidates
 from .search import mcts, graph_search, search_space, display
 from .evidence import Evidence, cross_checks
 from .llm import advise, settings
+from . import benchmark
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / 'data'
@@ -86,37 +87,6 @@ def list_samples():
 @app.get('/api/samples/{identifier}')
 def sample_detail(identifier: str):
     return view(get_record(identifier))
-
-
-@app.post('/api/demo')
-def demo():
-    if any(r['source'] == '合成演示' for r in records()):
-        return list_samples()
-    rng = np.random.default_rng(42)
-    x = np.linspace(132, 148, 321)
-    for index, fraction in enumerate([.10, .22]):
-        y = 85 + 2 * (x - 132)
-        for center, weight in [(136.8, 1 - fraction), (138.4, fraction)]:
-            y += 1100 * weight * (profile(x, center, 1.05, 'Asymmetric') + .75 * profile(x, center + 4.86, 1.05, 'Asymmetric'))
-        y += rng.normal(0, 7, len(x))
-        create_sample(f'Pb 薄膜 · 0{index+1}', 'XPS', '演示批次 · Pb', '合成 Pb 4f 谱；用于演示候选比较，不是论文实验数据。', {'x': x.tolist(), 'y': y.tolist()}, '合成演示')
-    # Synthetic polygonal surface regions with dark boundaries.
-    yy, xx = np.indices((256, 320))
-    seeds = rng.uniform([0, 0], [256, 320], size=(65, 2))
-    distances = (yy[:, :, None] - seeds[:, 0]) ** 2 + (xx[:, :, None] - seeds[:, 1]) ** 2
-    labels = np.argmin(distances, axis=2)
-    levels = rng.uniform(110, 220, 65)
-    pixels = levels[labels] + rng.normal(0, 5, labels.shape)
-    boundary = nd_boundary(labels)
-    pixels[boundary] = 25
-    pixels = np.clip(pixels, 0, 255).astype('uint8')
-    create_sample('薄膜表面 · 01', 'SEM', '演示批次 · SEM', '合成区域图；尺度 4 nm/px，不代表真实 SEM 数据。', {'pixels': pixels.tolist(), 'image': image_uri(pixels), 'nm_per_pixel': 4, 'width': 320, 'height': 256}, '合成演示')
-    return list_samples()
-
-
-def nd_boundary(labels):
-    from scipy import ndimage
-    return ndimage.maximum_filter(labels, 3) != ndimage.minimum_filter(labels, 3)
 
 
 @app.post('/api/import')
@@ -240,6 +210,15 @@ def export(identifier: str, format: str = 'json'):
     lines += [f"| {c['id']} | {c['choices']} | {c['value']} | {c['status']} | {'；'.join(c['rules'] + c['hint_reasons']) or '通过已实现规则'} |" for c in sample['candidates']]
     lines += ['', '## 待检验解释']
     lines += [f"- {d['title']}：{d['evidence']} 补测建议：{d['test']}" for d in sample['diagnosis']]
+    if sample.get('provenance'):
+        p = sample['provenance']
+        lines += ['', '## 数据出处与处理',
+                  f"{p.get('authors', '')} · {p.get('title', '')}",
+                  f"来源：{p.get('url', '')}；许可：{p.get('license', '')}（{p.get('license_url', '')}）。",
+                  p.get('import_transformation', '')]
+        if sample.get('reference_file'):
+            lines += [f"参考标注：{sample['reference_file']}；原始标注：{sample['annotation_file']}。",
+                      f"裁剪：{p['crop_bbox_xyxy']}；尺度：{sample['data']['nm_per_pixel']:.6g} nm/px。{p['scale_method']}"]
     lines += ['', '## 搜索记录', json.dumps(sample.get('search', {'method':'exhaustive'}), ensure_ascii=False), '', '## 跨表征核验']
     lines += [f"- {c['title']}（{c['status']}）：{c['detail']} 来源：{', '.join(c['sources'])}" for c in sample['cross_checks']]
     lines += ['', '## DeepSeek 建议（未验证）', json.dumps(sample.get('advice',{}), ensure_ascii=False), '', '## 方法范围', 'MCGS-UCT-DAG 或枚举；固定 Pb 4f 双峰约束；亮区连通域分割。跨表征按明确身份与单位核验；LLM 建议需专家确认。']
@@ -368,3 +347,34 @@ def import_public_sem():
         sample['candidates'],sample['search']=mcts(sample,12)
         save(sample);imported.append(sample['id'])
     return {'imported':imported}
+
+
+@app.get('/api/test-datasets')
+def test_datasets():
+    return benchmark.manifest()
+
+
+@app.post('/api/test-datasets/sem/import')
+def import_test_sem():
+    imported = []
+    for entry in benchmark.manifest()['samples']:
+        existing = next((r for r in records() if r.get('dataset_id') == entry['dataset_id']), None)
+        if existing:
+            imported.append(existing['id'])
+            continue
+        data = benchmark.load_image(entry)
+        data['image'] = image_uri(np.array(data['pixels'], dtype='uint8'))
+        sample = {**entry, 'id': uuid.uuid4().hex[:12],
+                  'created_at': datetime.now(timezone.utc).isoformat(),
+                  'hints': [], 'events': [], 'data': data}
+        sample['candidates'], sample['search'] = mcts(sample, 12)
+        save(sample)
+        imported.append(sample['id'])
+    return {'imported': imported}
+
+
+@app.post('/api/test-datasets/import')
+def import_test_datasets():
+    xps = import_public_datasets()['imported']
+    sem = import_test_sem()['imported']
+    return {'imported': xps + sem, 'xps_count': len(xps), 'sem_count': len(sem)}

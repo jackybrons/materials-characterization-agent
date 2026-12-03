@@ -1,0 +1,272 @@
+{
+  "title": "Perovskite SEM annotated regression subset",
+  "version": "Zenodo 21263625 v1 / ROI subset v1",
+  "source_annotation_count": 86,
+  "selection": "原始编号 01–06，固定选取，不按当前算法得分筛选。",
+  "purpose": "回归与前景覆盖基线；不作为独立泛化测试或认证标准。",
+  "label_values": {
+    "1": "ABO₃",
+    "2": "PbI₂",
+    "3": "defect"
+  },
+  "background_value": 0,
+  "evaluation_foreground_values": [
+    1,
+    2
+  ],
+  "rasterization": "Pillow polygon / ellipse fill，circle 两点为圆心及圆周点；源标注顺序覆盖；原尺寸栅格化后裁剪。",
+  "samples": [
+    {
+      "dataset_id": "zenodo:21263625:SEM:01:roi512",
+      "name": "标准测试 SEM · Perovskite 01",
+      "kind": "SEM",
+      "batch": "批次未确认 · Zenodo 21263625 · 01",
+      "dataset_collection": "zenodo-21263625-regression",
+      "source": "Wang, Yixi · Zenodo 21263625 · 01",
+      "notes": "公开标注集固定回归子集；原图左上 512×512 px，无缩放。尺度由原图标尺估计；标注可用于前景覆盖评测，亮区不等于晶粒或物相。未证明与 XPS 同片，也不是作者独立测试集。",
+      "image_file": "perovskite/01.png",
+      "reference_file": "perovskite/01-labels.png",
+      "annotation_file": "perovskite/01-annotations.json",
+      "nm_per_pixel": 11.11111111111111,
+      "provenance": {
+        "doi": "10.5281/zenodo.21263625",
+        "url": "https://zenodo.org/records/21263625",
+        "authors": "Wang, Yixi",
+        "title": "Prior-Guided SEM Image Segmentation Dataset",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "download_url": "https://zenodo.org/api/records/21263625/files/seg6/content",
+        "archive_member": "raw/addtrain/01.png",
+        "original_size": [
+          1024,
+          768
+        ],
+        "crop_bbox_xyxy": [
+          0,
+          0,
+          512,
+          512
+        ],
+        "scale_bar_nm": 1000,
+        "scale_bar_width_pixels": 90,
+        "scale_bar_endpoint_centers_x": [
+          26,
+          116
+        ],
+        "scale_method": "原图标尺两端竖线中心间距；未进行仪器尺度校准，约 ±1–2 px。",
+        "identity_level": "image",
+        "import_transformation": "灰度转换、左上矩形裁剪；无缩放、增强或平滑。"
+      }
+    },
+    {
+      "dataset_id": "zenodo:21263625:SEM:02:roi512",
+      "name": "标准测试 SEM · Perovskite 02",
+      "kind": "SEM",
+      "batch": "批次未确认 · Zenodo 21263625 · 02",
+      "dataset_collection": "zenodo-21263625-regression",
+      "source": "Wang, Yixi · Zenodo 21263625 · 02",
+      "notes": "公开标注集固定回归子集；原图左上 512×512 px，无缩放。尺度由原图标尺估计；标注可用于前景覆盖评测，亮区不等于晶粒或物相。未证明与 XPS 同片，也不是作者独立测试集。",
+      "image_file": "perovskite/02.png",
+      "reference_file": "perovskite/02-labels.png",
+      "annotation_file": "perovskite/02-annotations.json",
+      "nm_per_pixel": 11.11111111111111,
+      "provenance": {
+        "doi": "10.5281/zenodo.21263625",
+        "url": "https://zenodo.org/records/21263625",
+        "authors": "Wang, Yixi",
+        "title": "Prior-Guided SEM Image Segmentation Dataset",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "download_url": "https://zenodo.org/api/records/21263625/files/seg6/content",
+        "archive_member": "raw/addtrain/02.png",
+        "original_size": [
+          1024,
+          768
+        ],
+        "crop_bbox_xyxy": [
+          0,
+          0,
+          512,
+          512
+        ],
+        "scale_bar_nm": 1000,
+        "scale_bar_width_pixels": 90,
+        "scale_bar_endpoint_centers_x": [
+          26,
+          116
+        ],
+        "scale_method": "原图标尺两端竖线中心间距；未进行仪器尺度校准，约 ±1–2 px。",
+        "identity_level": "image",
+        "import_transformation": "灰度转换、左上矩形裁剪；无缩放、增强或平滑。"
+      }
+    },
+    {
+      "dataset_id": "zenodo:21263625:SEM:03:roi512",
+      "name": "标准测试 SEM · Perovskite 03",
+      "kind": "SEM",
+      "batch": "批次未确认 · Zenodo 21263625 · 03",
+      "dataset_collection": "zenodo-21263625-regression",
+      "source": "Wang, Yixi · Zenodo 21263625 · 03",
+      "notes": "公开标注集固定回归子集；原图左上 512×512 px，无缩放。尺度由原图标尺估计；标注可用于前景覆盖评测，亮区不等于晶粒或物相。未证明与 XPS 同片，也不是作者独立测试集。",
+      "image_file": "perovskite/03.png",
+      "reference_file": "perovskite/03-labels.png",
+      "annotation_file": "perovskite/03-annotations.json",
+      "nm_per_pixel": 5.555555555555555,
+      "provenance": {
+        "doi": "10.5281/zenodo.21263625",
+        "url": "https://zenodo.org/records/21263625",
+        "authors": "Wang, Yixi",
+        "title": "Prior-Guided SEM Image Segmentation Dataset",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "download_url": "https://zenodo.org/api/records/21263625/files/seg6/content",
+        "archive_member": "raw/addtrain/03.png",
+        "original_size": [
+          1024,
+          768
+        ],
+        "crop_bbox_xyxy": [
+          0,
+          0,
+          512,
+          512
+        ],
+        "scale_bar_nm": 200,
+        "scale_bar_width_pixels": 36,
+        "scale_bar_endpoint_centers_x": [
+          26,
+          62
+        ],
+        "scale_method": "原图标尺两端竖线中心间距；未进行仪器尺度校准，约 ±1–2 px。",
+        "identity_level": "image",
+        "import_transformation": "灰度转换、左上矩形裁剪；无缩放、增强或平滑。"
+      }
+    },
+    {
+      "dataset_id": "zenodo:21263625:SEM:04:roi512",
+      "name": "标准测试 SEM · Perovskite 04",
+      "kind": "SEM",
+      "batch": "批次未确认 · Zenodo 21263625 · 04",
+      "dataset_collection": "zenodo-21263625-regression",
+      "source": "Wang, Yixi · Zenodo 21263625 · 04",
+      "notes": "公开标注集固定回归子集；原图左上 512×512 px，无缩放。尺度由原图标尺估计；标注可用于前景覆盖评测，亮区不等于晶粒或物相。未证明与 XPS 同片，也不是作者独立测试集。",
+      "image_file": "perovskite/04.png",
+      "reference_file": "perovskite/04-labels.png",
+      "annotation_file": "perovskite/04-annotations.json",
+      "nm_per_pixel": 5.555555555555555,
+      "provenance": {
+        "doi": "10.5281/zenodo.21263625",
+        "url": "https://zenodo.org/records/21263625",
+        "authors": "Wang, Yixi",
+        "title": "Prior-Guided SEM Image Segmentation Dataset",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "download_url": "https://zenodo.org/api/records/21263625/files/seg6/content",
+        "archive_member": "raw/addtrain/04.png",
+        "original_size": [
+          1024,
+          768
+        ],
+        "crop_bbox_xyxy": [
+          0,
+          0,
+          512,
+          512
+        ],
+        "scale_bar_nm": 200,
+        "scale_bar_width_pixels": 36,
+        "scale_bar_endpoint_centers_x": [
+          26,
+          62
+        ],
+        "scale_method": "原图标尺两端竖线中心间距；未进行仪器尺度校准，约 ±1–2 px。",
+        "identity_level": "image",
+        "import_transformation": "灰度转换、左上矩形裁剪；无缩放、增强或平滑。"
+      }
+    },
+    {
+      "dataset_id": "zenodo:21263625:SEM:05:roi512",
+      "name": "标准测试 SEM · Perovskite 05",
+      "kind": "SEM",
+      "batch": "批次未确认 · Zenodo 21263625 · 05",
+      "dataset_collection": "zenodo-21263625-regression",
+      "source": "Wang, Yixi · Zenodo 21263625 · 05",
+      "notes": "公开标注集固定回归子集；原图左上 512×512 px，无缩放。尺度由原图标尺估计；标注可用于前景覆盖评测，亮区不等于晶粒或物相。未证明与 XPS 同片，也不是作者独立测试集。",
+      "image_file": "perovskite/05.png",
+      "reference_file": "perovskite/05-labels.png",
+      "annotation_file": "perovskite/05-annotations.json",
+      "nm_per_pixel": 5.555555555555555,
+      "provenance": {
+        "doi": "10.5281/zenodo.21263625",
+        "url": "https://zenodo.org/records/21263625",
+        "authors": "Wang, Yixi",
+        "title": "Prior-Guided SEM Image Segmentation Dataset",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "download_url": "https://zenodo.org/api/records/21263625/files/seg6/content",
+        "archive_member": "raw/addtrain/05.png",
+        "original_size": [
+          1024,
+          768
+        ],
+        "crop_bbox_xyxy": [
+          0,
+          0,
+          512,
+          512
+        ],
+        "scale_bar_nm": 200,
+        "scale_bar_width_pixels": 36,
+        "scale_bar_endpoint_centers_x": [
+          26,
+          62
+        ],
+        "scale_method": "原图标尺两端竖线中心间距；未进行仪器尺度校准，约 ±1–2 px。",
+        "identity_level": "image",
+        "import_transformation": "灰度转换、左上矩形裁剪；无缩放、增强或平滑。"
+      }
+    },
+    {
+      "dataset_id": "zenodo:21263625:SEM:06:roi512",
+      "name": "标准测试 SEM · Perovskite 06",
+      "kind": "SEM",
+      "batch": "批次未确认 · Zenodo 21263625 · 06",
+      "dataset_collection": "zenodo-21263625-regression",
+      "source": "Wang, Yixi · Zenodo 21263625 · 06",
+      "notes": "公开标注集固定回归子集；原图左上 512×512 px，无缩放。尺度由原图标尺估计；标注可用于前景覆盖评测，亮区不等于晶粒或物相。未证明与 XPS 同片，也不是作者独立测试集。",
+      "image_file": "perovskite/06.png",
+      "reference_file": "perovskite/06-labels.png",
+      "annotation_file": "perovskite/06-annotations.json",
+      "nm_per_pixel": 5.555555555555555,
+      "provenance": {
+        "doi": "10.5281/zenodo.21263625",
+        "url": "https://zenodo.org/records/21263625",
+        "authors": "Wang, Yixi",
+        "title": "Prior-Guided SEM Image Segmentation Dataset",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "download_url": "https://zenodo.org/api/records/21263625/files/seg6/content",
+        "archive_member": "raw/addtrain/06.png",
+        "original_size": [
+          1024,
+          768
+        ],
+        "crop_bbox_xyxy": [
+          0,
+          0,
+          512,
+          512
+        ],
+        "scale_bar_nm": 200,
+        "scale_bar_width_pixels": 36,
+        "scale_bar_endpoint_centers_x": [
+          26,
+          62
+        ],
+        "scale_method": "原图标尺两端竖线中心间距；未进行仪器尺度校准，约 ±1–2 px。",
+        "identity_level": "image",
+        "import_transformation": "灰度转换、左上矩形裁剪；无缩放、增强或平滑。"
+      }
+    }
+  ]
+}

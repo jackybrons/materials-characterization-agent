@@ -70,16 +70,22 @@ def xps_candidates(data, plans=None):
     return candidates
 
 
-def sem_candidates(data, plans=None):
+def sem_regions(data, threshold, minimum, exclude_edge):
     gray = np.array(data['pixels'], dtype=float)
     smooth = ndimage.gaussian_filter(gray, .8)
+    mask = smooth > np.percentile(smooth, threshold)
+    labels, _ = ndimage.label(mask)
+    edge_labels = set(np.r_[labels[0], labels[-1], labels[:, 0], labels[:, -1]]) if exclude_edge else set()
+    sizes = np.bincount(labels.ravel())
+    valid = [i for i in range(1, len(sizes)) if sizes[i] >= minimum and i not in edge_labels]
+    return labels, sizes, valid
+
+
+def sem_candidates(data, plans=None):
+    gray = np.array(data['pixels'], dtype=float)
     candidates = []
     for threshold, minimum, exclude_edge in (plans if plans is not None else itertools.product([35, 50, 65], [16, 48], [False, True])):
-        mask = smooth > np.percentile(smooth, threshold)
-        labels, _ = ndimage.label(mask)
-        edge_labels = set(np.r_[labels[0], labels[-1], labels[:, 0], labels[:, -1]]) if exclude_edge else set()
-        sizes = np.bincount(labels.ravel())
-        valid = [i for i in range(1, len(sizes)) if sizes[i] >= minimum and i not in edge_labels]
+        labels, sizes, valid = sem_regions(data, threshold, minimum, exclude_edge)
         diameters = [2 * math.sqrt(sizes[i] / math.pi) * data['nm_per_pixel'] for i in valid]
         reasons = [] if len(valid) >= 5 else ['有效区域少于 5 个，当前视野不足以进行稳定统计']
         if any(sizes[i] > gray.size * .3 for i in valid):

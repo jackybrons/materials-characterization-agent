@@ -122,11 +122,11 @@ for(const button of document.querySelectorAll('[data-kind]')) button.onclick=()=
 for(const button of document.querySelectorAll('[data-jump]')) button.onclick=()=>{const element=$('#'+button.dataset.jump);if(element && !element.closest('[hidden]'))element.scrollIntoView({behavior:'smooth',block:'start'});else toast('请先选择一份数据');};
 async function quickImport(kind){
   if(searchIsRunning)return;
-  const button=kind==='SEM'?$('#quick-sem'):$('#quick-xps');button.disabled=true;$('#guide-status').textContent='正在准备真实论文数据与计算结果…';
+  const button=kind==='SEM'?$('#quick-sem'):$('#quick-xps');button.disabled=true;$('#guide-status').textContent='正在载入公开测试数据并计算候选…';
   try{
-    const result=await api(kind==='SEM'?'/api/public-sem/import':'/api/public-datasets/import',{method:'POST'});
+    const result=await api(kind==='SEM'?'/api/test-datasets/sem/import':'/api/public-datasets/import',{method:'POST'});
     sampleFilter=kind;document.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kind===kind));
-    await loadSamples(result.imported[0]);$('#guide-status').textContent=kind==='SEM'?'已载入真实 SEM 发表图像面板；尺度来自论文标尺估计。':'已载入作者公开的 XPS 数值源数据。';
+    await loadSamples(result.imported[0]);$('#guide-status').textContent=kind==='SEM'?'已载入 6 份公开标注 SEM；固定裁剪视野，尺度由原图标尺估计，可离线评测前景覆盖。':'已载入作者公开的 XPS 数值源数据，用于真实谱流程回归。';
     $('#search-workspace').scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){$('#guide-status').textContent=e.message;}finally{button.disabled=false;}
 }

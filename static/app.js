@@ -19,9 +19,9 @@ function toast(message) {
 async function loadSamples(id) {
   samples = await api('/api/samples');
   $('#sample-count').textContent = samples.length;
-  $('#sample-list').innerHTML = samples.filter(s=>sampleFilter==='all'||s.kind===sampleFilter).map(s => `<button class="sample-item ${sample?.id === s.id ? 'selected' : ''}" data-id="${s.id}"><span class="sample-icon">${s.kind==='SEM'?'▦':'∿'}</span><span><strong>${escapeHTML(s.name)}</strong><small>${s.kind==='SEM'?'图像分割':'光谱拟合'} · ${escapeHTML(s.source==='合成演示'?'合成演示':s.batch)}</small></span></button>`).join('');
+  $('#sample-list').innerHTML = samples.filter(s=>sampleFilter==='all'||s.kind===sampleFilter).map(s => `<button class="sample-item ${sample?.id === s.id ? 'selected' : ''}" data-id="${s.id}"><span class="sample-icon">${s.kind==='SEM'?'▦':'∿'}</span><span><strong>${escapeHTML(s.name)}</strong><small>${s.kind==='SEM'?'图像分割':'光谱拟合'} · ${escapeHTML(s.batch)}</small></span></button>`).join('');
   $('#sample-list').querySelectorAll('button').forEach(b => b.onclick = () => selectSample(b.dataset.id).catch(e => toast(e.message)));
-  if (id || (!sample && samples.length)) await selectSample(id || (samples.find(s=>s.kind==='SEM'&&s.source!=='合成演示')||samples[0]).id);
+  if (id || (!sample && samples.length)) await selectSample(id || (samples.find(s=>s.kind==='SEM')||samples[0]).id);
 }
 async function selectSample(id, keepSelected = false) {
   if(typeof searchIsRunning!=='undefined' && searchIsRunning) { toast('搜索正在运行，请完成后切换样品'); return; }
@@ -161,11 +161,6 @@ $('#hint-form').onsubmit = async event => {
   } catch (e) { $('#hint-error').textContent = e.message; }
   finally { button.disabled = false; }
 };
-$('#demo').onclick = async () => {
-  const button = $('#demo'); button.disabled = true; button.textContent = '正在计算演示候选…';
-  try { await api('/api/demo', {method:'POST'}); await loadSamples(); toast('合成演示数据已载入'); } catch(e) { toast(e.message); }
-  finally { button.disabled = false; button.textContent = '载入合成演示数据 ↗'; }
-};
 document.querySelectorAll('.import-open').forEach(b => b.onclick = () => $('#import-dialog').showModal());
 $('#close-dialog').onclick = () => $('#import-dialog').close();
 $('#import-kind').onchange = () => {
@@ -185,7 +180,7 @@ window.addEventListener('resize',()=>{ if(sample) renderPlot(); });
 
 $('#public-import').onclick = async () => {
   const button = $('#public-import'); button.disabled=true;
-  try { const result=await api('/api/public-datasets/import',{method:'POST'}); if(!result.imported.length) throw new Error('尚未准备公开论文数据，请先运行数据整理脚本'); await loadSamples(result.imported[0]); toast(`已载入 ${result.imported.length} 份真实论文样品`); } catch(e) { toast(e.message); } finally { button.disabled=false; }
+  try { const result=await api('/api/test-datasets/import',{method:'POST'}); await loadSamples(result.imported[0]); toast(`已载入 ${result.xps_count} 份真实 XPS 与 ${result.sem_count} 份标注 SEM 测试数据`); } catch(e) { toast(e.message); } finally { button.disabled=false; }
 };
 $('#run-advice').onclick = async () => {
   const button=$('#run-advice'); button.disabled=true; $('#research-status').textContent='正在请求 DeepSeek…';

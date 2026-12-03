@@ -16,6 +16,7 @@ tmp/
 /datasets/public/**/original/
 /datasets/public/sem/original-figure2.png
 /datasets/public/sem/article-fulltext.xml
+/datasets/benchmarks/original/
 
 # Editor, OS and development outputs
 .vscode/

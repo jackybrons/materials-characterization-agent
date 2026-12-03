@@ -3,14 +3,12 @@ import pytest
 from fastapi.testclient import TestClient
 from app import main, llm, search
 from app.evidence import cross_checks
-from app.analysis import profile
 from app.analysis import summarize
+from tests.real_data import xps_sample
 
 
 def sample():
-    x=np.linspace(132,148,120)
-    y=50+1000*(profile(x,136.8,1,'Gaussian')+.75*profile(x,141.66,1,'Gaussian'))
-    return {'kind':'XPS','data':{'x':x.tolist(),'y':y.tolist()}}
+    return xps_sample()
 
 
 def test_mcts_budget_reproducibility_and_exhaustion(monkeypatch):
@@ -32,18 +30,16 @@ def test_mcts_budget_reproducibility_and_exhaustion(monkeypatch):
     assert all(c['choices']['峰形']=='Asymmetric' for c in limited)
 
 
-def test_cross_checks_identity_and_numerical_disagreement():
-    record={'specimen_id':'A','evidence':[
-        {'technique':'PL','x_unit':'nm','x':[750,775,800],'y':[1,10,1],'specimen_id':'A','source':'PL.csv'},
-        {'technique':'UVvis-gap','value':2.2,'unit':'eV','specimen_id':'A','source':'gap.xlsx'},
-        {'technique':'UVvis-gap','value':1.6,'unit':'eV','specimen_id':'other','source':'wrong.xlsx'}]}
-    checks=cross_checks(record)
-    assert any(c['status']=='unmatched' for c in checks)
-    assert next(c for c in checks if c['title'].startswith('吸收带隙'))['status']=='review'
-    record['evidence'][1]['value']=1.65
-    assert next(c for c in cross_checks(record) if c['title'].startswith('吸收带隙'))['status']=='consistent'
-    summary=summarize({'kind':'XPS'},[{'id':'P','value':100.,'choices':{},'rules':[]}],[])
-    assert summary['groups']=={'90–100':1}
+def test_cross_checks_published_evidence_and_identity():
+    record = xps_sample()
+    checks = cross_checks(record)
+    assert any(c['title'] == 'PL 发射峰' for c in checks)
+    assert any(c['title'] == 'UV-vis 吸收边数值提取' for c in checks)
+    # Change association metadata only; measurement values stay as published.
+    record['specimen_id'] = 'unmatched-specimen'
+    assert all(c['status'] == 'unmatched' for c in cross_checks(record))
+    summary = summarize({'kind':'XPS'}, [{'id':'P','value':100.,'choices':{},'rules':[]}], [])
+    assert summary['groups'] == {'90–100':1}
 
 
 def test_missing_key_and_model_suggestions(monkeypatch):

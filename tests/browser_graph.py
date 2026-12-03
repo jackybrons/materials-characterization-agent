@@ -1,4 +1,5 @@
 from pathlib import Path
+import os
 from playwright.sync_api import sync_playwright
 
 OUT=Path(__file__).resolve().parents[1]/'tmp/browser'
@@ -8,11 +9,11 @@ with sync_playwright() as p:
     page=browser.new_page(viewport={'width':1440,'height':1050})
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
-    page.goto('http://127.0.0.1:8000')
+    page.goto(os.environ.get('MATERIALS_TEST_URL', 'http://127.0.0.1:8000'))
     page.locator('#quick-sem').click()
-    page.locator('#sample-name').filter(has_text='真实 SEM').wait_for()
+    page.locator('#sample-name').filter(has_text='标准测试 SEM').wait_for()
     page.locator('#auto-replay').uncheck()
-    assert page.locator('.sem-image').evaluate('(image)=>image.complete && image.naturalWidth===398')
+    assert page.locator('.sem-image').evaluate('(image)=>image.complete && image.naturalWidth===512')
     page.locator('#search-budget').fill('12')
     page.locator('#run-search').click()
     page.locator('#search-mode').filter(has_text='搜索完成').wait_for()

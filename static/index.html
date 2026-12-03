@@ -20,8 +20,7 @@
   <div class="sidebar-heading">样品库 <span id="sample-count">0</span></div>
   <div class="sample-filters" aria-label="筛选表征类型"><button data-kind="all" aria-pressed="true">全部</button><button data-kind="XPS" aria-pressed="false">XPS 曲线</button><button data-kind="SEM" aria-pressed="false">SEM 图像</button></div>
   <div id="sample-list" class="sample-list"></div>
-  <button id="demo" class="demo-button">载入合成演示数据 <span>↗</span></button>
-  <button id="public-import" class="demo-button">导入公开论文数据 ↗</button>
+  <button id="public-import" class="demo-button">载入标准测试数据 ↗</button>
   <div class="sidebar-bottom"><span class="status-dot"></span> 本地保存 · SQLite<p>数据保存在当前电脑</p></div>
 </aside>
 <div class="main-shell">
@@ -29,8 +28,8 @@
   <main id="workspace">
     <div class="page-heading"><div><div class="eyebrow">材料表征 · 人机协同工作台</div><h1>看见每一步解析选择</h1><p>选一份数据，观察搜索怎样试方案，再用实验依据缩小分歧。</p></div><div class="export-actions"><button id="export-md" disabled>导出报告 ↗</button><button id="export-json" disabled>导出 JSON</button></div></div>
     <nav class="step-strip" aria-label="操作步骤"><button data-jump="data-guide"><b>1</b><span>选择数据<small>XPS 曲线 / SEM 图像</small></span></button><button data-jump="search-workspace"><b>2</b><span>观察搜索<small>运行、暂停回放、单步</small></span></button><button data-jump="results-workspace"><b>3</b><span>比较结果<small>曲线或分割边界</small></span></button><button data-jump="expert-workspace"><b>4</b><span>加入你的判断<small>提示后重新搜索</small></span></button></nav>
-    <section id="data-guide" class="data-guide panel"><div class="guide-heading"><h2>1. 先选一份数据</h2><span class="muted">首次使用可直接选择真实论文示例</span></div><div class="data-options"><button id="quick-xps"><span class="option-icon">∿</span><strong>真实 XPS 光谱</strong><span>两篇 Nature Communications · 5 个处理组</span><small>比较背景、峰形与组分的不同解释 →</small></button><button id="quick-sem"><span class="option-icon">▦</span><strong>真实 SEM 图像</strong><span>论文发表的显微图像 · 保留来源与尺度</span><small>观察区域分割与尺寸统计的搜索 →</small></button><button class="import-open"><span class="option-icon">＋</span><strong>使用我的实验数据</strong><span>Pb 4f CSV / SEM 图像</span><small>填写样品信息后导入 →</small></button></div><p id="guide-status" role="status" class="muted"></p></section>
-    <div id="empty" class="empty"><div class="empty-mark">∿</div><h2>从一份表征数据开始</h2><p>导入 Pb 4f 光谱或 SEM 图像，生成候选并比较结论。</p><button class="primary import-open">导入表征数据</button><p class="muted">也可在左侧载入合成数据，体验完整流程。</p></div>
+    <section id="data-guide" class="data-guide panel"><div class="guide-heading"><h2>1. 先选一份数据</h2><span class="muted">真实 XPS 回归数据 / 公开标注 SEM 子集</span></div><div class="data-options"><button id="quick-xps"><span class="option-icon">∿</span><strong>真实 XPS 光谱</strong><span>两篇 Nature Communications · 5 个处理组</span><small>比较背景、峰形与组分的不同解释 →</small></button><button id="quick-sem"><span class="option-icon">▦</span><strong>标注 SEM 测试集</strong><span>Zenodo 钙钛矿数据 · 6 个固定视野</span><small>保留原始标注、裁剪记录与尺度 →</small></button><button class="import-open"><span class="option-icon">＋</span><strong>使用我的实验数据</strong><span>Pb 4f CSV / SEM 图像</span><small>填写样品信息后导入 →</small></button></div><p id="guide-status" role="status" class="muted"></p></section>
+    <div id="empty" class="empty"><div class="empty-mark">∿</div><h2>从一份表征数据开始</h2><p>导入 Pb 4f 光谱或 SEM 图像，生成候选并比较结论。</p><button class="primary import-open">导入表征数据</button><p class="muted">可在左侧载入有出处的公开测试数据。</p></div>
     <div id="analysis" hidden>
       <div class="sample-heading"><div><span id="kind-tag" class="tag"></span><h2 id="sample-name"></h2><span id="source-tag" class="subtle-tag"></span></div><span id="batch-label"></span></div>
       <p id="sample-notes" class="sample-notes"></p>
