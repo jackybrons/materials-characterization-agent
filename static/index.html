@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN" data-type="software">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="材料表征的人机协同解析工作台：比较候选、追溯依据、记录专家提示。">
+  <meta name="page-type" content="software"><meta name="site-kind" content="software">
+  <meta name="theme-color" content="#f5f6f4">
+  <title>材料表征 · 协同解析工作台</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+  <script src="/static/search-view.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#workspace">跳转到工作区</a>
+<aside class="sidebar">
+  <div class="brand"><span class="brand-mark">M</span><div>材料表征<span>协同解析工作台</span></div></div>
+  <div class="project-label">本地研究空间 <span class="version">v0.3</span></div>
+  <button class="primary import-open"><span>＋</span> 导入表征数据</button>
+  <div class="sidebar-heading">样品库 <span id="sample-count">0</span></div>
+  <div class="sample-filters" aria-label="筛选表征类型"><button data-kind="all" aria-pressed="true">全部</button><button data-kind="XPS" aria-pressed="false">XPS 曲线</button><button data-kind="SEM" aria-pressed="false">SEM 图像</button></div>
+  <div id="sample-list" class="sample-list"></div>
+  <button id="demo" class="demo-button">载入合成演示数据 <span>↗</span></button>
+  <button id="public-import" class="demo-button">导入公开论文数据 ↗</button>
+  <div class="sidebar-bottom"><span class="status-dot"></span> 本地保存 · SQLite<p>数据保存在当前电脑</p></div>
+</aside>
+<div class="main-shell">
+  <header class="topbar"><div>研究空间 <span>/</span> <strong>候选解析</strong></div><span class="local-tag">● 本地运行</span></header>
+  <main id="workspace">
+    <div class="page-heading"><div><div class="eyebrow">材料表征 · 人机协同工作台</div><h1>看见每一步解析选择</h1><p>选一份数据，观察搜索怎样试方案，再用实验依据缩小分歧。</p></div><div class="export-actions"><button id="export-md" disabled>导出报告 ↗</button><button id="export-json" disabled>导出 JSON</button></div></div>
+    <nav class="step-strip" aria-label="操作步骤"><button data-jump="data-guide"><b>1</b><span>选择数据<small>XPS 曲线 / SEM 图像</small></span></button><button data-jump="search-workspace"><b>2</b><span>观察搜索<small>运行、暂停回放、单步</small></span></button><button data-jump="results-workspace"><b>3</b><span>比较结果<small>曲线或分割边界</small></span></button><button data-jump="expert-workspace"><b>4</b><span>加入你的判断<small>提示后重新搜索</small></span></button></nav>
+    <section id="data-guide" class="data-guide panel"><div class="guide-heading"><h2>1. 先选一份数据</h2><span class="muted">首次使用可直接选择真实论文示例</span></div><div class="data-options"><button id="quick-xps"><span class="option-icon">∿</span><strong>真实 XPS 光谱</strong><span>两篇 Nature Communications · 5 个处理组</span><small>比较背景、峰形与组分的不同解释 →</small></button><button id="quick-sem"><span class="option-icon">▦</span><strong>真实 SEM 图像</strong><span>论文发表的显微图像 · 保留来源与尺度</span><small>观察区域分割与尺寸统计的搜索 →</small></button><button class="import-open"><span class="option-icon">＋</span><strong>使用我的实验数据</strong><span>Pb 4f CSV / SEM 图像</span><small>填写样品信息后导入 →</small></button></div><p id="guide-status" role="status" class="muted"></p></section>
+    <div id="empty" class="empty"><div class="empty-mark">∿</div><h2>从一份表征数据开始</h2><p>导入 Pb 4f 光谱或 SEM 图像，生成候选并比较结论。</p><button class="primary import-open">导入表征数据</button><p class="muted">也可在左侧载入合成数据，体验完整流程。</p></div>
+    <div id="analysis" hidden>
+      <div class="sample-heading"><div><span id="kind-tag" class="tag"></span><h2 id="sample-name"></h2><span id="source-tag" class="subtle-tag"></span></div><span id="batch-label"></span></div>
+      <p id="sample-notes" class="sample-notes"></p>
+      <section id="search-workspace" class="panel search-workspace"><div class="search-heading"><div><h2>2. 观察蒙特卡洛图搜索</h2><p id="search-status" class="muted">点击开始，查看真实计算过程</p></div><span id="search-mode" class="small-tag">等待运行</span></div><div class="research-controls"><label for="search-budget">最多尝试</label><input id="search-budget" type="number" value="24" min="1" max="72"><span class="muted">个方案</span><label for="search-seed">随机种子</label><input id="search-seed" type="number" value="42"><button id="run-search" class="primary">开始图搜索 →</button><label class="checkbox-label"><input id="auto-replay" type="checkbox" checked>计算结束后慢速回放</label></div><p id="research-status" role="status" class="search-message">搜索会尝试不同的选择顺序；相同参数状态合并为共享节点。</p><div class="graph-summary" id="graph-summary"></div><div class="graph-layout"><div><div id="search-graph" class="search-graph"><p class="muted">还没有图搜索记录。点击“开始图搜索”，节点将随计算展开。</p></div><div class="graph-legend"><span>● 当前路径</span><span>◆ 多条路径共享的状态</span><span>○ 已探索状态</span><span>点击节点查看参数和访问次数；窄屏可在图内横向滚动</span></div></div><aside id="iteration-detail" class="iteration-detail"><h3>每一步都有依据</h3><p>选择路径 → 展开节点 → 执行拟合或分割 → 核验 → 回传奖励。</p><p>运行时接收后端实时事件；结束后可逐步回放。</p></aside></div><div class="replay-controls"><button id="replay-play" disabled>播放记录</button><button id="replay-back" disabled aria-label="上一步">← 上一步</button><button id="replay-next" disabled>下一步 →</button><label for="replay-step">查看第 <span id="replay-number">0</span> 步</label><input id="replay-step" type="range" min="0" max="0" value="0" disabled><span id="replay-total">/ 0</span></div><div id="node-detail" class="node-detail" role="status"></div></section>
+      <div id="metrics" class="metrics"></div>
+      <div class="workspace-grid" id="results-workspace">
+        <section class="panel data-panel"><div class="panel-header"><h3>3. 数据与解析结果</h3><span id="selected-label"></span><button id="image-toggle" hidden>查看原图</button></div><div id="plot"></div><div id="plot-legend" class="plot-legend"></div><div id="parameters" class="parameters"></div></section>
+        <section class="panel expert-panel" id="expert-workspace"><div class="panel-header"><h3>4. 加入你的判断</h3><span class="small-tag">可撤销</span></div><div class="expert-body"><p class="muted">已有其他实验依据时，可限定某个解析选项。应用后点击“开始图搜索”，观察剪枝后的搜索图。</p><button id="run-advice">请 DeepSeek 帮我梳理</button><p class="muted">按需发送样品与关联证据摘要；密钥仅在后端使用。</p><div class="eyebrow">建议核验的问题</div><h4 id="question"></h4><p id="question-detail" class="muted"></p><form id="hint-form"><label for="hint-type">提示方式</label><select id="hint-type"><option value="choice">限定解析选择</option><option value="maximum">限定结论上限</option></select><div id="choice-fields" class="field-pair"><div><label for="hint-field">解析步骤</label><select id="hint-field"></select></div><div><label for="hint-value">保留选项</label><select id="hint-value"></select></div></div><div id="maximum-field" hidden><label for="hint-max">结论上限 <span id="max-unit"></span></label><input id="hint-max" type="number" min="0" step="any" value="5"></div><label for="hint-scope">应用范围</label><select id="hint-scope"><option value="sample">当前样品</option><option value="batch">同批同类样品</option></select><label for="hint-note">判断依据</label><input id="hint-note" placeholder="记录样品背景或其他表征证据"><button class="primary" type="submit">应用专家提示 <span>→</span></button><p id="hint-error" class="error" role="alert"></p></form><div id="affected" role="status"></div></div></section>
+        <section class="panel candidates-panel"><div class="panel-header"><h3>候选结论分布 <span id="candidate-total"></span></h3><label class="checkbox-label"><input id="show-excluded" type="checkbox" checked> 显示已排除</label></div><div class="candidate-toolbar"><div class="legend"><span><i class="active-dot"></i>保留</span><span><i class="rule-dot"></i>规则排除</span><span><i class="hint-dot"></i>提示排除</span></div><span id="unit-label"></span></div><div id="distribution" class="distribution"></div><div id="candidate-grid" class="candidate-grid"></div><p class="panel-footnote">每格为一个实际计算方案。点击查看曲线、参数与核验依据。</p></section>
+        <section class="panel detail-panel"><div class="tabs" role="tablist" aria-label="分析详情"><button role="tab" id="tab-evidence" data-tab="evidence" aria-selected="true">核验依据</button><button role="tab" id="tab-impact" data-tab="impact" aria-selected="false">选择影响</button><button role="tab" id="tab-diagnosis" data-tab="diagnosis" aria-selected="false">解释与补测</button><button role="tab" id="tab-cross" data-tab="cross" aria-selected="false">跨表征核验</button><button role="tab" id="tab-llm" data-tab="llm" aria-selected="false">DeepSeek 建议</button><button role="tab" id="tab-history" data-tab="history" aria-selected="false">提示记录</button></div><div id="detail-content" role="tabpanel" aria-labelledby="tab-evidence"></div></section>
+      </div>
+      <footer>已搜索候选的范围不是完整空间范围，也不是统计置信区间。<span>v0.3 · 蒙特卡洛图搜索</span></footer>
+    </div>
+  </main>
+</div>
+<dialog id="import-dialog"><form id="import-form"><div class="dialog-heading"><h2>导入表征数据</h2><button type="button" id="close-dialog" aria-label="关闭导入窗口">×</button></div><p>首版支持 Pb 4f 光谱与亮区可分割的 SEM 图像。</p><label for="import-kind">数据类型</label><select name="kind" id="import-kind"><option>XPS</option><option>SEM</option></select><div class="field-pair"><div><label for="import-name">样品名称</label><input id="import-name" name="name" required></div><div><label for="import-batch">批次</label><input id="import-batch" name="batch" required></div></div><label for="import-file">原始数据文件</label><input id="import-file" name="file" type="file" accept=".csv,.tsv" required><p id="file-help" class="muted">UTF-8 CSV / TSV，两列：结合能（eV）、强度；可含表头，覆盖 136–146 eV。</p><div id="scale-field" hidden><label for="import-scale">原始图像每像素尺寸（nm/px）</label><input id="import-scale" name="nm_per_pixel" type="number" min="0.000001" step="any" value="1"><p class="muted">请裁去标尺、文字和边框；最长边超过 640 px 时按比例缩小并换算尺度。</p></div><label for="import-notes">样品背景与采集条件</label><textarea id="import-notes" name="notes" rows="3" placeholder="组成、制备条件、测量参数、转移方式等"></textarea><p id="import-error" class="error" role="alert"></p><button class="primary" type="submit">导入并生成候选</button></form></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>

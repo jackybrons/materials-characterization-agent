@@ -1,0 +1,100 @@
+{
+  "samples": [
+    {
+      "dataset_id": "s41467-023-41853-y:SEM:Control",
+      "name": "真实 SEM · Control",
+      "kind": "SEM",
+      "batch": "s41467-023-41853-y",
+      "source": "Nature Communications 2023 · Fig. 2a",
+      "notes": "作者发表的真实 SEM 图像面板裁剪，非仪器原生图像。仅保留无标签和标尺的矩形视野；物理尺度从发表图的 1 μm 标尺估计。阈值分割结果需专家检查，不是作者晶粒统计结论。",
+      "image_file": "sem/Control-SEM.png",
+      "nm_per_pixel": 8.771929824561404,
+      "specimen_id": "10.1038/s41467-023-41853-y/Control",
+      "provenance": {
+        "doi": "10.1038/s41467-023-41853-y",
+        "url": "https://www.nature.com/articles/s41467-023-41853-y",
+        "authors": "Tian Chen et al.",
+        "title": "Inhibition of defect-induced α-to-δ phase transition for efficient and stable formamidinium perovskite solar cells",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "download_url": "https://media.springernature.com/full/springer-static/image/art%3A10.1038%2Fs41467-023-41853-y/MediaObjects/41467_2023_41853_Fig2_HTML.png",
+        "original_file": "sem/original-figure2.png",
+        "original_size": [
+          1751,
+          982
+        ],
+        "crop_bbox_xyxy": [
+          8,
+          56,
+          406,
+          325
+        ],
+        "crop_convention": "Pillow left/top inclusive, right/bottom exclusive; original pixels, no resizing",
+        "scale_bar_nm": 1000,
+        "scale_bar_bbox_xyxy": [
+          276,
+          377,
+          390,
+          384
+        ],
+        "scale_bar_width_pixels": 114,
+        "scale_method": "Approximate outer extent of published 1 μm white bar; 112 pure-white core pixels with antialiased outer edges (~114 px). 1000/114 nm per original publication pixel.",
+        "scale_uncertainty": "Approximately 1–2 pixels at the bar edges; publication resampling also limits precision. Not instrument calibration.",
+        "data_level": "processed publication SEM panel, cropped from publisher figure; not instrument-native acquisition",
+        "identity_level": "treatment_group",
+        "sample_label": "Control",
+        "figure": "2a",
+        "transformations": "Rectangular cropping only. No denoising, contrast enhancement, rescaling, inpainting or generative image editing.",
+        "downloaded_on": "2026-12-03"
+      }
+    },
+    {
+      "dataset_id": "s41467-023-41853-y:SEM:LOS",
+      "name": "真实 SEM · LOS",
+      "kind": "SEM",
+      "batch": "s41467-023-41853-y",
+      "source": "Nature Communications 2023 · Fig. 2b",
+      "notes": "作者发表的真实 SEM 图像面板裁剪，非仪器原生图像。仅保留无标签和标尺的矩形视野；物理尺度从发表图的 1 μm 标尺估计。阈值分割结果需专家检查，不是作者晶粒统计结论。",
+      "image_file": "sem/LOS-SEM.png",
+      "nm_per_pixel": 8.771929824561404,
+      "specimen_id": "10.1038/s41467-023-41853-y/LOS",
+      "provenance": {
+        "doi": "10.1038/s41467-023-41853-y",
+        "url": "https://www.nature.com/articles/s41467-023-41853-y",
+        "authors": "Tian Chen et al.",
+        "title": "Inhibition of defect-induced α-to-δ phase transition for efficient and stable formamidinium perovskite solar cells",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "download_url": "https://media.springernature.com/full/springer-static/image/art%3A10.1038%2Fs41467-023-41853-y/MediaObjects/41467_2023_41853_Fig2_HTML.png",
+        "original_file": "sem/original-figure2.png",
+        "original_size": [
+          1751,
+          982
+        ],
+        "crop_bbox_xyxy": [
+          429,
+          56,
+          827,
+          325
+        ],
+        "crop_convention": "Pillow left/top inclusive, right/bottom exclusive; original pixels, no resizing",
+        "scale_bar_nm": 1000,
+        "scale_bar_bbox_xyxy": [
+          694,
+          375,
+          808,
+          381
+        ],
+        "scale_bar_width_pixels": 114,
+        "scale_method": "Approximate outer extent of published 1 μm white bar; 112 pure-white core pixels with antialiased outer edges (~114 px). 1000/114 nm per original publication pixel.",
+        "scale_uncertainty": "Approximately 1–2 pixels at the bar edges; publication resampling also limits precision. Not instrument calibration.",
+        "data_level": "processed publication SEM panel, cropped from publisher figure; not instrument-native acquisition",
+        "identity_level": "treatment_group",
+        "sample_label": "LOS",
+        "figure": "2b",
+        "transformations": "Rectangular cropping only. No denoising, contrast enhancement, rescaling, inpainting or generative image editing.",
+        "downloaded_on": "2026-12-03"
+      }
+    }
+  ]
+}
