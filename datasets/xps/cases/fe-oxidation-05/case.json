@@ -1,0 +1,74 @@
+{
+  "id": "fe-oxidation-05",
+  "title": "XPS-FE-05 · 铁氧化物涂层经轻度氧化后的价态变化",
+  "source_kind": "simulated",
+  "scenario": "同一批含有二价和三价铁的氧化物涂层分成两片。Control 不作额外处理，target 经一次温和空气退火。两片的采集条件相同。研究人员想评估表层是否随处理向更氧化的铁化学环境转变。",
+  "question": "比较热处理前后的表面铁化学态，判断三价铁信号份额是否改变，并列出支持结论的谱形特征。",
+  "notes": [
+    "模拟 Al Kα 激发（1486.6 eV）。各谱区采用独立的计数尺度，同一谱区的样品可直接比较。",
+    "若提供 Auger 谱，CSV 横轴为表观结合能，可用光子能量减去表观结合能换算动能。"
+  ],
+  "labels": {
+    "control": "Control",
+    "target": "Target"
+  },
+  "regions": [
+    {
+      "key": "fe2p",
+      "label": "Fe 2p3/2 and satellites",
+      "spectra": {
+        "control": {
+          "file": "fe2p_control.csv",
+          "acquisition": {}
+        },
+        "target": {
+          "file": "fe2p_target.csv",
+          "acquisition": {}
+        }
+      },
+      "reference_model": "fe2p"
+    },
+    {
+      "key": "o1s",
+      "label": "O 1s",
+      "spectra": {
+        "control": {
+          "file": "o1s_control.csv",
+          "acquisition": {}
+        },
+        "target": {
+          "file": "o1s_target.csv",
+          "acquisition": {}
+        }
+      }
+    },
+    {
+      "key": "c1s",
+      "label": "C 1s",
+      "spectra": {
+        "control": {
+          "file": "c1s_control.csv",
+          "acquisition": {}
+        },
+        "target": {
+          "file": "c1s_target.csv",
+          "acquisition": {}
+        }
+      }
+    }
+  ],
+  "surveys": {
+    "control": {
+      "file": "survey_control.csv",
+      "acquisition": {}
+    },
+    "target": {
+      "file": "survey_target.csv",
+      "acquisition": {}
+    }
+  },
+  "historical_fits": [],
+  "split_group": "XPS-FE-05",
+  "source_note": "用户提供模拟任务；参考模型参与了本系统开发，不能作为独立泛化测试。",
+  "primary_region": "fe2p"
+}

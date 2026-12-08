@@ -1,0 +1,90 @@
+{
+  "id": "cu-oxidation-04",
+  "title": "XPS-CU-04 · 铜薄膜短时空气暴露后的表面氧化",
+  "source_kind": "simulated",
+  "scenario": "同批制备的铜薄膜分为两片。Control 在惰性气氛下转移，target 经短时空气暴露后转移。两片采用相同的名义 XPS 采集条件。空气暴露可能引入含氧吸附物，也可能使表层铜发生氧化。",
+  "question": "判断空气暴露后是否出现更多一价铜信号，并说明谱图证据支持到什么程度。",
+  "notes": [
+    "模拟 Al Kα 激发（1486.6 eV）。各谱区采用独立的计数尺度，同一谱区的样品可直接比较。",
+    "若提供 Auger 谱，CSV 横轴为表观结合能，可用光子能量减去表观结合能换算动能。",
+    "全谱记录在 550–590 eV 缺失。各窄谱的可用性以调取结果为准。"
+  ],
+  "labels": {
+    "control": "Control",
+    "target": "Target"
+  },
+  "regions": [
+    {
+      "key": "cu2p",
+      "label": "Cu 2p3/2",
+      "spectra": {
+        "control": {
+          "file": "cu2p_control.csv",
+          "acquisition": {}
+        },
+        "target": {
+          "file": "cu2p_target.csv",
+          "acquisition": {}
+        }
+      },
+      "reference_model": "cu2p-overlap"
+    },
+    {
+      "key": "culmm",
+      "label": "Cu LMM",
+      "spectra": {
+        "control": {
+          "file": "culmm_control.csv",
+          "acquisition": {}
+        },
+        "target": {
+          "file": "culmm_target.csv",
+          "acquisition": {}
+        }
+      },
+      "reference_model": "culmm"
+    },
+    {
+      "key": "o1s",
+      "label": "O 1s",
+      "spectra": {
+        "control": {
+          "file": "o1s_control.csv",
+          "acquisition": {}
+        },
+        "target": {
+          "file": "o1s_target.csv",
+          "acquisition": {}
+        }
+      }
+    },
+    {
+      "key": "c1s",
+      "label": "C 1s",
+      "spectra": {
+        "control": {
+          "file": "c1s_control.csv",
+          "acquisition": {}
+        },
+        "target": {
+          "file": "c1s_target.csv",
+          "acquisition": {}
+        }
+      }
+    }
+  ],
+  "surveys": {
+    "control": {
+      "file": "survey_control.csv",
+      "acquisition": {}
+    },
+    "target": {
+      "file": "survey_target.csv",
+      "acquisition": {}
+    }
+  },
+  "historical_fits": [],
+  "split_group": "XPS-CU-04",
+  "source_note": "用户提供模拟任务；参考模型参与了本系统开发，不能作为独立泛化测试。",
+  "primary_region": "culmm"
+}

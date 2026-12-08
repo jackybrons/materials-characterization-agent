@@ -1,0 +1,60 @@
+{
+  "id": "s-chemical-state-overlap-01",
+  "title": "XPS-S-OVERLAP-01 · 含硫薄膜中两类名义硫化学态的重叠",
+  "source_kind": "simulated",
+  "scenario": "一批含硫薄膜的两片样品分别作为 control 和处理后的 target。研究团队提出两个待验证的硫化学环境，暂用 S(II) 和 S(IV) 标记。两类环境尚无独立纯组分参考谱。",
+  "question": "比较处理前后的硫谱，判断能否从现有谱图区分两类化学环境并估计它们的比例变化。",
+  "notes": [
+    "模拟 Al Kα 激发（1486.6 eV）。各谱区采用独立的计数尺度，同一谱区的样品可直接比较。",
+    "若提供 Auger 谱，CSV 横轴为表观结合能，可用光子能量减去表观结合能换算动能。"
+  ],
+  "labels": {
+    "control": "Control",
+    "target": "Target"
+  },
+  "regions": [
+    {
+      "key": "s2p",
+      "label": "S 2p",
+      "spectra": {
+        "control": {
+          "file": "s2p_control.csv",
+          "acquisition": {}
+        },
+        "target": {
+          "file": "s2p_target.csv",
+          "acquisition": {}
+        }
+      },
+      "reference_model": "s2p-overlap"
+    },
+    {
+      "key": "c1s",
+      "label": "C 1s",
+      "spectra": {
+        "control": {
+          "file": "c1s_control.csv",
+          "acquisition": {}
+        },
+        "target": {
+          "file": "c1s_target.csv",
+          "acquisition": {}
+        }
+      }
+    }
+  ],
+  "surveys": {
+    "control": {
+      "file": "survey_control.csv",
+      "acquisition": {}
+    },
+    "target": {
+      "file": "survey_target.csv",
+      "acquisition": {}
+    }
+  },
+  "historical_fits": [],
+  "split_group": "XPS-S-OVERLAP-01",
+  "source_note": "用户提供模拟任务；参考模型参与了本系统开发，不能作为独立泛化测试。",
+  "primary_region": "s2p"
+}

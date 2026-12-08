@@ -1,21 +1,17 @@
 # 第三方材料声明
 
-## 公开示例数据
+## 当前 XPS 数据
 
-光谱数值及 SEM 示例图像来自下列论文，遵循原作者的 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可：
+`datasets/xps/` 整理自用户提供的 `参考资料/examples/`，包含 SnO₂ 与 PVK 实验谱、历史拟合及模拟任务。整理过程见 [数据整理脚本](datasets/xps/prepare.py)，来源、采集条件及历史能量参考说明保存在各任务的 `case.json` 和离线评价资料中。整理不改变原材料许可；本项目未另行获得用户资料的外部分发授权。
 
-1. Shaobing Xiong et al. *Reducing nonradiative recombination for highly efficient inverted perovskite solar cells via a synergistic bimolecular interface*. Nature Communications 15, 5607 (2024). [DOI: 10.1038/s41467-024-50019-3](https://doi.org/10.1038/s41467-024-50019-3).
-2. Tian Chen et al. *Inhibition of defect-induced α-to-δ phase transition for efficient and stable formamidinium perovskite solar cells*. Nature Communications 14, 6125 (2023). [DOI: 10.1038/s41467-023-41853-y](https://doi.org/10.1038/s41467-023-41853-y).
+## 分峰方法与参考包络
 
-数值从作者工作簿中选取指定列并整理为 CSV 和 JSON；应用导入时按结合能排序，并合并重复能量点的强度。SEM 示例是发表面板的矩形裁剪，尺度由标尺估计。详细处理、身份边界和下载地址见 `docs/公开论文数据来源.md` 与 `docs/真实SEM数据来源.md`。
+- Practical guide for curve fitting in XPS. DOI: 10.1116/6.0000377。
+- Applying appropriate constraints to synthetic peaks. DOI: 10.1116/6.0001975。
+- Biesinger 的铜谱分析，DOI: 10.1002/sia.6239。
+- Cr/Mn/Fe/Co/Ni 化学态分析，DOI: 10.1016/j.apsusc.2010.10.051。
 
-这些材料由原作者提供。再次使用或分发时，应保留作者、出处、许可链接，并说明所作修改。
-
-## 公开标注 SEM 测试子集
-
-Wang, Yixi. *Prior-Guided SEM Image Segmentation Dataset*. Zenodo, v1 (2026-07-08). [DOI: 10.5281/zenodo.21263625](https://zenodo.org/records/21263625)，许可 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
-
-`datasets/benchmarks/perovskite/` 使用原始编号 01–06 的左上 512×512 px 裁剪、移除嵌入图像数据的原始标注及栅格化标签。保留原作者标注类别；尺度从原图标尺估计。处理和身份边界见 `docs/标准测试数据集.md`；不声称这是认证标准物质或作者独立测试划分。
+参考包络从供给任务声明的参考模型提取。具体模型与模拟来源保存在任务元数据和离线评价资料中；这些任务用于开发回归，不是独立验证集。代码尚未声明开源许可证。
 
 ## 方法参考文献
 

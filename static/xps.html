@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN" data-type="software">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="page-type" content="software"><meta name="site-kind" content="software">
+  <meta name="description" content="面向材料研究人员的XPS自动分峰工作台：比较多谱区、核对残差，用专家提示重新拟合。">
+  <meta name="theme-color" content="#f7f9fc"><title>XPS 自动分峰 · 材料表征工作台</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/xps.css"><script src="/static/xps.js" defer></script><script src="/static/xps-image.js" defer></script><script src="/static/xps-workbench.js" defer></script>
+  <script src="/static/xps-assistant.js" defer></script>
+  <script src="/static/xps-evaluation.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#workspace">跳转到分峰工作区</a>
+<aside class="library">
+  <a class="brand" href="/"><span class="brand-mark"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 22h22M4 19c6 0 4-13 9-13s2 13 11 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span>材料表征<strong>XPS WORKSPACE</strong></span></a>
+  <button id="open-import" class="primary"><span aria-hidden="true">＋</span> 导入光谱</button>
+  <button id="open-bundle" class="bundle-button">导入整组资料 <span aria-hidden="true">↗</span></button>
+  <div class="library-intro"><strong>数据资源库</strong><p>选择研究，开始光谱分析</p></div>
+  <div class="library-head">实验数据 <span id="experimental-count"></span></div><div id="experimental-list"></div>
+  <details class="sample-demos"><summary>模拟示例 <span>6</span></summary><div id="simulated-list"></div></details>
+  <div id="uploaded-section" hidden><div class="library-head">我的光谱</div><div id="uploaded-list"></div></div>
+  <div class="library-bottom"><span class="live-dot"></span><div><strong>本地研究空间</strong><span>分析和提示保存在本机</span></div></div>
+</aside>
+<div class="shell">
+  <header class="topbar"><span class="breadcrumb">研究空间 <i>/</i> <strong>光谱工作台</strong></span><div class="actions"><button id="open-guide" type="button">使用说明</button><button id="export-md" disabled>导出报告 <span aria-hidden="true">↓</span></button><button id="export-json" disabled>JSON ↗</button></div></header>
+  <main id="workspace">
+    <div class="activity-bar"><span class="workspace-label">XPS <span>光电子能谱分析</span></span><div id="status" role="status" class="status">正在读取光谱任务…</div><button id="cancel-round" hidden>停止分析</button></div>
+    <div id="study" hidden>
+      <section id="data-overview" class="data-overview">
+      <div class="study-head"><div><span id="source-kind" class="tag"></span><h1 id="study-title"></h1></div><button id="automate">分析全部谱区 ↗</button></div>
+      <p id="task-purpose" class="task-purpose"></p>
+      <div id="sample-overview" class="sample-overview"></div>
+      <details id="survey-section" class="survey-section"><summary>全谱概览</summary><p id="survey-sample" class="muted"></p><div id="survey-plot"></div></details>
+      <details id="workflow-panel" class="panel" hidden><summary class="panel-head">全部谱区分析记录</summary><div id="workflow-summary" class="panel-body"></div></details>
+      <details class="context"><summary>样品详情</summary><p id="data-source-note" class="data-source-note"></p><p id="study-question" class="muted"></p><p id="study-scenario"></p><ul id="study-notes"></ul></details>
+      </section>
+      <div class="research-tools">
+      <details id="analysis-plan" class="panel study-plan"><summary class="panel-head"><h2>整组分析计划</h2><span id="plan-count"></span></summary><div id="plan-content" class="panel-body"></div></details>
+      <details id="research-assistant" class="panel study-plan">
+        <summary class="panel-head"><h2>研究助手</h2><span>DeepSeek · High</span></summary>
+        <div class="panel-body assistant-grid">
+          <nav class="assistant-tabs" aria-label="研究助手"><button type="button" data-assistant-tab="context" aria-pressed="true">研究背景</button><button type="button" data-assistant-tab="rules" aria-pressed="false">专家规则</button><button type="button" data-assistant-tab="report" aria-pressed="false">AI 报告</button></nav>
+          <div id="assistant-context-pane" class="assistant-pane">
+            <label for="task-brief-file">任务文件 · JSON</label><input id="task-brief-file" type="file" accept=".json">
+            <label for="task-question-input">研究问题</label><input id="task-question-input" placeholder="希望验证的问题">
+            <label for="task-scenario-input">化学背景</label><textarea id="task-scenario-input" rows="4" placeholder="材料组成、处理差异与已有证据"></textarea>
+            <label for="task-submission-input">报告要求 · 每行一条</label><textarea id="task-submission-input" rows="5" placeholder="填写本任务需要逐项回答的内容"></textarea>
+            <details><summary>任务文件与报告要求</summary><label for="task-brief">任务说明（可编辑 JSON）</label><textarea id="task-brief" rows="9" spellcheck="false"></textarea></details>
+            <button id="save-task-brief" type="button">保存背景</button>
+            <div id="assistant-ai-controls">
+            <details class="assistant-connection"><summary>连接设置</summary>
+            <label for="deepseek-key">API Key</label><input id="deepseek-key" type="password" autocomplete="off" placeholder="服务端已配置时可留空">
+            <p id="deepseek-status" class="muted"></p>
+            </details>
+            <label for="assistant-instruction">专家意见</label><textarea id="assistant-instruction" rows="3" placeholder="填写修改意见或分析要求…"></textarea>
+            <p class="muted report-format-note">报告先列出固定格式的分峰结果，再由模型回答研究问题和每条报告要求。</p>
+            <div class="assistant-actions"><button id="ask-current" type="button">生成当前谱区报告</button><button id="ask-study" type="button" class="primary">生成整组研究报告</button></div>
+            </div>
+          </div>
+          <div id="assistant-rules-pane" class="assistant-pane" hidden>
+            <label for="expert-rule-select">选择规则</label><select id="expert-rule-select"><option value="">新建规则</option></select>
+            <label for="expert-rule-title">规则名称</label><input id="expert-rule-title">
+            <label for="expert-rule-region">适用谱区</label><select id="expert-rule-region"></select>
+            <label for="expert-rule-scope">适用材料／条件</label><input id="expert-rule-scope" placeholder="例如：同批铜薄膜，Al Kα，Cu 2p 窄谱">
+            <label for="expert-rule-source">专家或文献来源</label><input id="expert-rule-source">
+            <label for="expert-rule-reason">判断依据</label><textarea id="expert-rule-reason" rows="2"></textarea>
+            <label for="assistant-constraints">拟合约束 · JSON</label><textarea id="assistant-constraints" rows="4" spellcheck="false">{}</textarea>
+            <div class="assistant-actions"><button id="capture-constraints" type="button">读取当前参数</button><button id="save-expert-rule" type="button">保存规则</button><button id="use-assistant-constraints" type="button" class="primary">应用至拟合</button></div>
+            <p class="muted">应用前核对适用条件；保存规则不会自动重拟合。</p>
+          </div>
+          <div id="assistant-report-pane" class="assistant-pane assistant-report" hidden>
+            <label for="assistant-history">历史报告</label><select id="assistant-history"><option value="">请选择报告</option></select>
+            <p id="assistant-report-meta" class="muted"></p><a id="assistant-export" hidden>下载报告 Markdown</a>
+            <pre id="assistant-report" class="assistant-report-text"></pre>
+          </div>
+          <p id="assistant-message" role="status"></p>
+        </div>
+      </details>
+      </div>
+      <div id="narrow-workspace" class="section-heading"><div><h2>窄谱分峰<span class="section-subtitle">选择谱区，比较拟合与原始信号</span></h2></div><button id="auto-fit" class="primary">运行分峰 <span aria-hidden="true">→</span></button></div>
+      <nav id="region-tabs" class="region-tabs" aria-label="选择元素谱区"></nav>
+      <div class="workspace-grid">
+        <section class="panel spectrum-panel" aria-labelledby="spectrum-heading">
+          <div class="panel-head"><h3 id="spectrum-heading">原始谱与分峰</h3><button id="export-csv" disabled>导出曲线</button></div>
+          <div id="role-tabs" class="role-tabs" aria-label="选择样品"></div>
+          <div id="acquisition" class="acquisition"></div>
+          <div id="plot-context" class="plot-context"></div>
+          <div id="spectrum-plot" class="spectrum-plot"></div>
+          <div class="plot-legend"><span style="--line:#52675c">原始谱</span><span style="--line:#176454">总拟合</span><span style="--line:#b39a77">背景</span><span id="group-legend"></span><span id="history-legend" style="--line:#ad624a" hidden>人工答案</span></div>
+          <details class="parameter-details" open><summary>系统分峰结果 · 当前样品</summary><p id="component-summary" class="muted"></p><div class="table-wrap"><table><thead><tr><th>谱学组分</th><th>主峰位 / eV</th><th id="width-title">FWHM / eV</th><th>面积 / %</th><th>分支峰位 / FWHM（eV）</th></tr></thead><tbody id="component-rows"></tbody></table></div></details>
+          <section class="answer-evaluation" aria-labelledby="answer-heading">
+            <div class="answer-head"><h3 id="answer-heading">答案对比</h3><span>拟合完成后评价</span></div>
+            <label for="answer-reference">人工答案版本</label><select id="answer-reference"></select>
+            <div id="answer-result" aria-live="polite"><p class="muted">分峰完成后显示答案对比。</p></div>
+          </section>
+          <details class="reference-panel" id="reference-panel"><summary><strong>历史拟合对比</strong><span id="reference-count"></span></summary><div class="panel-body"><p id="reference-availability" class="muted"></p><div id="reference-controls"><label for="reference-select">历史版本</label><select id="reference-select"><option value="">本谱区没有历史分峰</option></select><label class="check-label"><input id="show-reference" type="checkbox">叠加总拟合</label><details class="reference-note-details"><summary>版本说明</summary><p id="reference-note" class="muted"></p></details><button id="use-reference" disabled>使用历史峰位</button></div><div id="reference-other-regions"></div></div></details>
+          <details class="reference-upload"><summary>与参考答案比较</summary><p>分析完成后上传同一观测谱的历史拟合 CSV；参考不参与模型搜索。</p><label for="comparison-file">参考拟合 CSV</label><input id="comparison-file" type="file" accept=".csv"><label for="comparison-offset">参考轴减原始轴 / eV</label><input id="comparison-offset" type="number" step="any" value="0"><button id="compare-reference" type="button">比较拟合</button><p id="comparison-error" class="error" role="alert"></p><div id="comparison-result"></div><details><summary>已保存的对照记录</summary><div id="comparison-history"></div></details></details>
+          <div id="fit-metrics" class="fit-metrics"></div>
+          <div class="residual-head"><strong>拟合残差</strong><span>原始强度 − 总拟合</span></div><div id="residual-plot" class="residual-plot"></div>
+        </section>
+        <div class="analysis-sidebar">
+        <section id="result-section" class="panel interpretation-panel"><div class="panel-head"><h3>分析结果</h3><span class="panel-kicker">RESULT</span></div><div id="interpretation" class="panel-body"><p class="muted">尚未分析</p></div></section>
+        <details class="panel expert-panel" id="expert-options">
+          <summary class="panel-head"><h3 id="expert-heading">调整参数</h3></summary>
+          <div class="expert-body"><p>有可靠峰位或化学环境依据时再填写。未知条件留空，系统会比较候选模型。</p><button id="reset-hints" type="button">恢复默认参数</button>
+            <form id="hint-form">
+              <label for="model">峰模型</label><select id="model"><option value="auto">自动选择</option><option value="generic">通用峰组</option></select>
+              <div class="field-pair"><div><label for="background">背景</label><select id="background"><option value="auto">自动比较</option><option>Linear</option><option>Shirley</option><option>Constant</option></select></div><div><label for="component-count">组分数</label><select id="component-count"><option value="">自动比较 1–3</option><option>1</option><option>2</option><option>3</option><option>4</option></select></div></div>
+              <label for="centers">峰位 / eV</label><input id="centers" placeholder="例如 530.8, 532.5" autocomplete="off"><small>双峰填写低结合能支峰；自定义峰位使用通用峰组。</small>
+              <details id="advanced"><summary>高级参数</summary>
+                <label for="centers-control">仅对照的主支峰中心 / eV（可选）</label><input id="centers-control" placeholder="逗号分隔；优先于共用峰位">
+                <label for="centers-target">仅处理样的主支峰中心 / eV（可选）</label><input id="centers-target" placeholder="逗号分隔；优先于共用峰位">
+                <label for="centers-reference">仅参考样的主支峰中心 / eV（可选）</label><input id="centers-reference" placeholder="独立参考样使用自己的峰位">
+                <label for="search-strategy">候选搜索</label><select id="search-strategy"><option value="enumeration">完整枚举（默认）</option><option value="mcts">蒙特卡洛图搜索（研究比较）</option></select>
+                <label for="fit-budget">单谱模型求解预算（留空不限）</label><input id="fit-budget" type="number" min="1" max="100000">
+                <label for="shape">通用峰形</label><select id="shape"><option value="auto">自动比较 / 保留参考峰形</option><option>Pseudo-Voigt</option><option>Gaussian</option><option>Lorentzian</option></select>
+                <div class="field-pair"><div><label for="fwhm-min">FWHM下限 / eV</label><input id="fwhm-min" type="number" min="0.1" max="8" step="0.05" value="0.45"></div><div><label for="fwhm-max">FWHM上限 / eV</label><input id="fwhm-max" type="number" min="0.2" max="15" step="0.05" value="3.5"></div></div>
+                <div class="field-pair"><div><label for="reference-width-min">参考宽度倍率下限</label><input id="reference-width-min" type="number" min="0.2" max="3" step="0.05" value="0.75"></div><div><label for="reference-width-max">参考宽度倍率上限</label><input id="reference-width-max" type="number" min="0.3" max="5" step="0.05" value="1.8"></div></div>
+                <div class="field-pair"><div><label for="window-min">窗口下限 / eV</label><input id="window-min" type="number" step="any"></div><div><label for="window-max">窗口上限 / eV</label><input id="window-max" type="number" step="any"></div></div>
+                <div class="field-pair"><div><label for="control-count">对照组分数（可选）</label><input id="control-count" type="number" min="1" max="4"></div><div><label for="target-count">处理组分数（可选）</label><input id="target-count" type="number" min="1" max="4"></div></div>
+                <label for="center-tolerance">已知峰位允许偏移 / eV</label><input id="center-tolerance" type="number" min="0.01" max="3" step="0.01" value="0.25">
+                <div class="field-pair"><div><label for="shift-control">对照能量校正 ΔE / eV</label><input id="shift-control" type="number" step="any" value="0"></div><div><label for="shift-target">处理能量校正 ΔE / eV</label><input id="shift-target" type="number" step="any" value="0"></div></div>
+                <label for="shift-reference">参考样能量校正 ΔE / eV</label><input id="shift-reference" type="number" step="any" value="0"><small>校正值加至原始结合能。请依据已确认参照填写，不自动对齐最高峰。</small>
+              </details>
+              <label for="hint-note">调整依据</label><textarea id="hint-note" rows="2" placeholder="记录参考样、制备信息或其他实验依据"></textarea>
+              <button type="submit" class="primary" id="apply-hints">应用并重新拟合</button><p id="hint-error" class="error" role="alert"></p>
+            </form>
+            <details><summary>补充归属证据</summary><form id="evidence-form">
+              <label for="evidence-source">来源 URL、DOI 或实验记录</label><input id="evidence-source" required>
+              <label for="evidence-statement">支持的归属说明</label><textarea id="evidence-statement" required></textarea>
+              <label for="evidence-scope">适用条件与依据</label><input id="evidence-scope" required>
+              <label for="evidence-group">当前样品组分序号</label><input id="evidence-group" type="number" min="1" value="1" required>
+              <label class="check-label"><input id="evidence-confirmed" type="checkbox" required>确认用于当前候选的所选组分</label>
+              <button type="submit">补充证据并更新解释</button>
+            </form></details>
+          </div>
+        </details>
+        </div>
+        <details class="panel candidates-panel"><summary class="panel-head"><h3>候选方案</h3><span id="model-count"></span></summary><div id="candidate-list" class="candidate-list"></div><button id="toggle-candidates" class="text-button" type="button" hidden aria-expanded="false">查看全部方案</button></details>
+
+        <details class="panel history-panel"><summary class="panel-head"><h3>分析历史</h3><span id="history-count"></span></summary><div id="history-list" class="panel-body"><p class="muted">暂无分析记录。</p></div></details>
+      </div>
+      <details id="digitization-details" class="panel digitization-details" hidden><summary>原图与标定</summary><div id="digitization-info"></div><img id="original-spectrum-image" class="original-image" alt="本次数字化使用的原始XPS谱图"></details>
+      <footer><span>本地工作台</span><span>面积为窗口内信号份额</span></footer>
+    </div>
+  </main>
+</div>
+<dialog id="guide-dialog"><div class="dialog-head"><h2>使用说明</h2><button id="close-guide" aria-label="关闭使用说明">×</button></div><ol class="guide-list"><li><strong>了解样品</strong><p>一份材料可以有一张全谱和多张窄谱。Sn 3d、O 1s 等标签指能级，不是单元素样品。</p></li><li><strong>查看分峰</strong><p>先选谱区，再选样品。系统用背景和若干峰组解释测到的原始信号。</p></li><li><strong>核对结果</strong><p>总拟合贴近原始谱只是第一步。还要看残差、模型稳定性，以及化学归属的实验依据。</p></li><li><strong>对比与调整</strong><p>有历史人工拟合时可叠加总曲线；它是参考，不是唯一答案。有依据后再展开专家调整。</p></li></ol><button id="guide-done" class="primary">开始查看数据</button></dialog>
+<dialog id="import-dialog"><form id="import-form">
+  <div class="dialog-head"><h2>导入 XPS 光谱</h2><button id="close-import" type="button" aria-label="关闭导入窗口">×</button></div>
+  <p>选择谱区并添加光谱。</p>
+  <label for="input-kind">输入方式</label><select id="input-kind"><option value="numeric">CSV / TSV 原始数值谱</option><option value="image">PNG / JPG 谱图</option></select>
+  <label for="import-name">研究名称</label><input id="import-name" name="name" required><label for="import-region">元素谱区</label><select id="import-region" name="region"></select>
+  <label for="sample-name">样品名称</label><input id="sample-name" required>
+  <label for="sample-composition">已知材料组成</label><input id="sample-composition" required placeholder="例如 SnO₂">
+  <details class="import-options" id="import-options"><summary>配对样品与采集信息</summary>
+  <label class="check-label"><input id="append-current" type="checkbox">添加到当前任务</label>
+  <label for="import-role">样品角色</label><select id="import-role"><option value="control">样品 / 对照</option><option value="target">处理样品</option><option value="reference">独立参考样品</option></select>
+  <label for="sample-energy-reference">能量参考依据（未知可留空）</label><input id="sample-energy-reference" placeholder="记录实际采用的校准依据">
+  <label for="target-name">处理样品名称</label><input id="target-name">
+  <label for="target-composition">处理样品组成</label><input id="target-composition">
+  <label for="treatment-difference">配对处理差异（配对时必填）</label><input id="treatment-difference">
+  </details>
+  <div id="numeric-import"><label for="import-control">样品 / 对照原始光谱</label><input id="import-control" name="control" type="file" accept=".csv,.tsv" required><details class="import-options"><summary>第二条光谱与通能</summary><label for="import-target">处理样品原始光谱（可选）</label><input id="import-target" name="target" type="file" accept=".csv,.tsv"><div class="field-pair"><div><label for="pass-control">对照通能 / eV（可选）</label><input id="pass-control" name="pass_energy_control" type="number" min="0" step="any"></div><div><label for="pass-target">处理通能 / eV（可选）</label><input id="pass-target" name="pass_energy_target" type="number" min="0" step="any"></div></div></details></div>
+  <div id="image-import" hidden>
+    <label for="image-file">原始谱图图片</label><input id="image-file" type="file" accept=".png,.jpg,.jpeg">
+    <button id="detect-panels" type="button">识别图中坐标框</button><div id="panel-proposals"></div><p class="image-help">依次点击绘图区左下角、右上角，再点击原始谱线。多面板图可在原图内框选一个子图，保存后继续标定其他谱区或样品。</p>
+    <canvas id="image-canvas" role="img" aria-label="谱图标定画布，选择左下角、右上角和原始谱线"></canvas>
+    <div class="image-calibration-bar"><span id="calibration-status">选择图片后开始标定</span><button id="reset-calibration" type="button">重新标定</button></div>
+
+    <div class="field-pair"><div><label for="energy-left">左边界结合能 / eV</label><input id="energy-left" type="number" step="any"></div><div><label for="energy-right">右边界结合能 / eV</label><input id="energy-right" type="number" step="any"></div></div>
+    <div class="field-pair"><div><label for="intensity-bottom">下边界强度</label><input id="intensity-bottom" type="number" step="any" value="0"></div><div><label for="intensity-top">上边界强度</label><input id="intensity-top" type="number" step="any"></div></div>
+    <details class="import-options"><summary>手动调整标定</summary><div class="pixel-fields"><div><label for="pixel-left">左边界像素 x</label><input id="pixel-left" type="number" step="any"></div><div><label for="pixel-bottom">下边界像素 y</label><input id="pixel-bottom" type="number" step="any"></div><div><label for="pixel-right">右边界像素 x</label><input id="pixel-right" type="number" step="any"></div><div><label for="pixel-top">上边界像素 y</label><input id="pixel-top" type="number" step="any"></div><div><label for="pixel-trace-x">谱线像素 x</label><input id="pixel-trace-x" type="number" step="any"></div><div><label for="pixel-trace-y">谱线像素 y</label><input id="pixel-trace-y" type="number" step="any"></div></div><label for="color-tolerance">谱线颜色容差</label><input id="color-tolerance" type="number" min="5" max="150" value="65"><small>黑色坐标轴、文字和同色曲线可能干扰提取；请核对预览。</small></details>
+    <div id="digitized-preview" hidden><h3>提取曲线预览</h3><div id="digitized-plot"></div><p id="digitized-summary"></p><button type="button" id="accept-next-panel">保存此曲线，继续标定下一谱区／样品</button><button type="button" id="accept-digitized" class="primary">采用提取曲线并自动分峰</button></div>
+  </div>
+  <details class="import-options"><summary>备注</summary><label for="import-notes">补充说明</label><textarea id="import-notes" name="notes" rows="2"></textarea></details><p id="import-error" class="error" role="alert"></p><button id="submit-import" type="submit" class="primary">导入并自动分峰</button>
+</form></dialog>
+<dialog id="bundle-dialog"><form id="bundle-form">
+<div class="dialog-head"><h2>导入整组 XPS 资料</h2><button type="button" id="close-bundle" aria-label="关闭整组导入">×</button></div>
+<p>一次导入全谱和多个窄谱。先核对文件、样品和谱区，再统一分析。</p>
+<label for="bundle-name">研究名称</label><input id="bundle-name" required placeholder="例如 SnO₂ 处理前后对比">
+<div class="field-pair"><div><label for="bundle-files">选择多个 CSV 文件</label><input id="bundle-files" type="file" multiple accept=".csv,.json"></div><div><label for="bundle-folder">或选择整个资料目录</label><input id="bundle-folder" type="file" webkitdirectory multiple></div></div>
+<p class="bundle-help">支持原始两列 CSV。文件名如 o1s_control.csv 可预填映射；其他命名请手动选择。参考答案文件不进入拟合。</p>
+<div id="bundle-mapping" class="table-wrap"></div><div id="bundle-samples"></div>
+<label for="bundle-treatment">对照与处理样品的处理差异（配对时填写）</label><input id="bundle-treatment" placeholder="按实际实验记录填写，未知留空">
+<p id="bundle-error" class="error" role="alert"></p><button type="submit" id="bundle-submit" class="primary">确认导入并分析全部谱区</button>
+</form></dialog>
+</body></html>

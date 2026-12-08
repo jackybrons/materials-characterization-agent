@@ -1,0 +1,172 @@
+{
+  "task_id": "XPS-SI-OX-01",
+  "generator": "NIST SESSA 2.3 plus reproducible measurement effects",
+  "photon_energy_eV": 1486.6,
+  "model": "flat C (0.2 nm, fixed) / ideal SiO2 / Si substrate; no intermediate Si oxidation states",
+  "baseline_formula_counts": "base + slope*u + curve*u^2 + ripple*sin(2*pi*1.4*u + phase); u spans 0 to 1 in each region",
+  "noise_model": "independent Poisson counts after smooth additive background; SESSA already contributes inelastic scattering",
+  "area_definition": "zero-order partial intensities from SESSA si2p ADF; sum doublet areas per state and divide by the total across both states",
+  "interpretation": "The modeled target has a larger Si(IV) signal fraction, consistent with a thicker oxide overlayer. Signal fractions are not bulk atom fractions. Thickness is a generator input.",
+  "si4_fraction_delta_percentage_points": 5.058529376046295,
+  "oxide_thickness_delta_nm": 0.2,
+  "samples": {
+    "control": {
+      "oxide_thickness_nm": 1.2,
+      "rigid_measurement_offset_eV": 0.14,
+      "sessa_rng_seed": 40401,
+      "smooth_background_counts_coefficients": [
+        36,
+        43,
+        42,
+        9
+      ],
+      "regions": {
+        "survey": {
+          "noise_seed": 404010,
+          "baseline_phase_rad": 3.5629316131675646,
+          "counts_per_sessa_unit": 138606542.2287932
+        },
+        "o1s": {
+          "noise_seed": 404011,
+          "baseline_phase_rad": 2.1291271858568694,
+          "counts_per_sessa_unit": 164161953.22876716
+        },
+        "c1s": {
+          "noise_seed": 404012,
+          "baseline_phase_rad": 1.3757455850160318,
+          "counts_per_sessa_unit": 1053064417.4547933
+        },
+        "si2p": {
+          "noise_seed": 404013,
+          "baseline_phase_rad": 1.4914326966786937,
+          "counts_per_sessa_unit": 1181788637.1022542
+        }
+      },
+      "peaks": [
+        {
+          "state": "Si(IV)",
+          "line": "Si 2p1/2",
+          "nominal_center_eV": 103.62917,
+          "observed_center_eV": 103.76917,
+          "shape": "Lorentzian",
+          "fwhm_eV": 1.3,
+          "zero_loss_area_sessa_units": 2.34529e-06,
+          "fraction_of_total_si2p_area": 0.25348756297360237
+        },
+        {
+          "state": "Si(IV)",
+          "line": "Si 2p3/2",
+          "nominal_center_eV": 103.02908,
+          "observed_center_eV": 103.16908,
+          "shape": "Lorentzian",
+          "fwhm_eV": 1.3,
+          "zero_loss_area_sessa_units": 4.62795e-06,
+          "fraction_of_total_si2p_area": 0.5002058453597138
+        },
+        {
+          "state": "Si(0)",
+          "line": "Si 2p1/2",
+          "nominal_center_eV": 99.82913,
+          "observed_center_eV": 99.96913,
+          "shape": "Lorentzian",
+          "fwhm_eV": 0.84,
+          "zero_loss_area_sessa_units": 7.59191e-07,
+          "fraction_of_total_si2p_area": 0.08205615357652664
+        },
+        {
+          "state": "Si(0)",
+          "line": "Si 2p3/2",
+          "nominal_center_eV": 99.22903,
+          "observed_center_eV": 99.36903,
+          "shape": "Lorentzian",
+          "fwhm_eV": 0.84,
+          "zero_loss_area_sessa_units": 1.51966e-06,
+          "fraction_of_total_si2p_area": 0.1642504380901571
+        }
+      ],
+      "area_fractions": {
+        "Si(0)": 0.24630659166668373,
+        "Si(IV)": 0.7536934083333162
+      }
+    },
+    "target": {
+      "oxide_thickness_nm": 1.4,
+      "rigid_measurement_offset_eV": -0.11,
+      "sessa_rng_seed": 40402,
+      "smooth_background_counts_coefficients": [
+        52,
+        -24,
+        112,
+        14
+      ],
+      "regions": {
+        "survey": {
+          "noise_seed": 404020,
+          "baseline_phase_rad": 2.273607937594862,
+          "counts_per_sessa_unit": 138606542.2287932
+        },
+        "o1s": {
+          "noise_seed": 404021,
+          "baseline_phase_rad": 3.678004657521566,
+          "counts_per_sessa_unit": 164161953.22876716
+        },
+        "c1s": {
+          "noise_seed": 404022,
+          "baseline_phase_rad": 3.404292953630237,
+          "counts_per_sessa_unit": 1053064417.4547933
+        },
+        "si2p": {
+          "noise_seed": 404023,
+          "baseline_phase_rad": 5.624596541169558,
+          "counts_per_sessa_unit": 1181788637.1022542
+        }
+      },
+      "peaks": [
+        {
+          "state": "Si(IV)",
+          "line": "Si 2p1/2",
+          "nominal_center_eV": 103.62917,
+          "observed_center_eV": 103.51917,
+          "shape": "Lorentzian",
+          "fwhm_eV": 1.4,
+          "zero_loss_area_sessa_units": 2.4333e-06,
+          "fraction_of_total_si2p_area": 0.2673337357310495
+        },
+        {
+          "state": "Si(IV)",
+          "line": "Si 2p3/2",
+          "nominal_center_eV": 103.02908,
+          "observed_center_eV": 102.91908,
+          "shape": "Lorentzian",
+          "fwhm_eV": 1.4,
+          "zero_loss_area_sessa_units": 4.88733e-06,
+          "fraction_of_total_si2p_area": 0.5369449663627297
+        },
+        {
+          "state": "Si(0)",
+          "line": "Si 2p1/2",
+          "nominal_center_eV": 99.82913,
+          "observed_center_eV": 99.71913,
+          "shape": "Lorentzian",
+          "fwhm_eV": 0.94,
+          "zero_loss_area_sessa_units": 5.88716e-07,
+          "fraction_of_total_si2p_area": 0.06467909734296656
+        },
+        {
+          "state": "Si(0)",
+          "line": "Si 2p3/2",
+          "nominal_center_eV": 99.22915,
+          "observed_center_eV": 99.11915,
+          "shape": "Lorentzian",
+          "fwhm_eV": 0.94,
+          "zero_loss_area_sessa_units": 1.19276e-06,
+          "fraction_of_total_si2p_area": 0.13104220056325425
+        }
+      ],
+      "area_fractions": {
+        "Si(0)": 0.1957212979062208,
+        "Si(IV)": 0.8042787020937792
+      }
+    }
+  }
+}

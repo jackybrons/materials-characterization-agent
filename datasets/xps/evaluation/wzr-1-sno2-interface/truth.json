@@ -1,0 +1,418 @@
+{
+  "task_id": "XPS-EXP-WZR1-SNO2",
+  "source_kind": "experimental",
+  "truth_status": "historical_fit_reference_only",
+  "independent_chemical_state_ground_truth": null,
+  "component_fraction_ground_truth": null,
+  "scoring_guidance": "按谱图证据、参考方式、合理峰模型和不确定性进行评分。历史拟合可供复核，无需复现唯一模型。",
+  "fit_column_convention": "每条 peak_k_plus_background 包含同一背景。分量强度为该列减 background；空白区间是未做拟合的测量点。",
+  "source_root_relative_to_task": "../../wzr-1",
+  "source_sample_record": "XPS南京/XPS-SnO2-1-CB/2 SnO2; 61-CB+SnO2.txt",
+  "sample_mapping": {
+    "control": {
+      "number": 2,
+      "label": "SnO₂",
+      "survey_spe": "20230817.114.LK#2.spe",
+      "narrow_spe": "20230817.108.LK#2.spe"
+    },
+    "target": {
+      "number": 6,
+      "label": "CB-1 修饰的 SnO₂（历史标注 MBTP+SnO₂）",
+      "survey_spe": "20230817.115.LK#6.spe",
+      "narrow_spe": "20230817.109.LK#6.spe"
+    }
+  },
+  "scan_provenance": {
+    "control": {
+      "Su1s": {
+        "path": "data/survey_control.csv",
+        "source_csv": "XPS南京/XPS-SnO2-1-CB/#2-survey.csv",
+        "native_spe": "XPS南京/XPS-SnO2-1-CB/20230817.114.LK#2.spe",
+        "native_region_label": "Su1s",
+        "points": 1376,
+        "binding_energy_range_eV": [
+          0.0,
+          1100.0
+        ],
+        "energy_step_eV": 0.8,
+        "pass_energy_eV": 224.0,
+        "export_minus_native_header_eV": 0.0,
+        "max_abs_intensity_error_to_native": 5.0000002374872565e-05,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "Sn3d5": {
+        "path": "data/sn3d_control.csv",
+        "source_csv": "XPS南京/XPS-SnO2-1-CB/#2-narrow.csv",
+        "native_spe": "XPS南京/XPS-SnO2-1-CB/20230817.108.LK#2.spe",
+        "native_region_label": "Sn3d5",
+        "points": 161,
+        "binding_energy_range_eV": [
+          480.8893,
+          500.8893
+        ],
+        "energy_step_eV": 0.125,
+        "pass_energy_eV": 69.0,
+        "export_minus_native_header_eV": 0.8893,
+        "max_abs_intensity_error_to_native": 5.0000002374872565e-05,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "S2p": {
+        "path": "data/s2p_control.csv",
+        "source_csv": "XPS南京/XPS-SnO2-1-CB/#2-narrow.csv",
+        "native_spe": "XPS南京/XPS-SnO2-1-CB/20230817.108.LK#2.spe",
+        "native_region_label": "S2p",
+        "points": 201,
+        "binding_energy_range_eV": [
+          155.8893,
+          175.8893
+        ],
+        "energy_step_eV": 0.1,
+        "pass_energy_eV": 224.0,
+        "export_minus_native_header_eV": 0.8893,
+        "max_abs_intensity_error_to_native": 0.0,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "O1s": {
+        "path": "data/o1s_control.csv",
+        "source_csv": "XPS南京/XPS-SnO2-1-CB/#2-narrow.csv",
+        "native_spe": "XPS南京/XPS-SnO2-1-CB/20230817.108.LK#2.spe",
+        "native_region_label": "O1s",
+        "points": 121,
+        "binding_energy_range_eV": [
+          525.8893,
+          540.8893
+        ],
+        "energy_step_eV": 0.125,
+        "pass_energy_eV": 69.0,
+        "export_minus_native_header_eV": 0.8893,
+        "max_abs_intensity_error_to_native": 5.0000002374872565e-05,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "P2s": {
+        "path": "data/p2s_control.csv",
+        "source_csv": "XPS南京/XPS-SnO2-1-CB/#2-narrow.csv",
+        "native_spe": "XPS南京/XPS-SnO2-1-CB/20230817.108.LK#2.spe",
+        "native_region_label": "P2s",
+        "points": 241,
+        "binding_energy_range_eV": [
+          175.8893,
+          199.8893
+        ],
+        "energy_step_eV": 0.1,
+        "pass_energy_eV": 224.0,
+        "export_minus_native_header_eV": 0.8893,
+        "max_abs_intensity_error_to_native": 0.0,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "P2p": {
+        "path": "data/p2p_control.csv",
+        "source_csv": "XPS南京/XPS-SnO2-1-CB/#2-narrow.csv",
+        "native_spe": "XPS南京/XPS-SnO2-1-CB/20230817.108.LK#2.spe",
+        "native_region_label": "P2p",
+        "points": 301,
+        "binding_energy_range_eV": [
+          120.8893,
+          150.8893
+        ],
+        "energy_step_eV": 0.1,
+        "pass_energy_eV": 224.0,
+        "export_minus_native_header_eV": 0.8893,
+        "max_abs_intensity_error_to_native": 0.0,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "C1s": {
+        "path": "data/c1s_control.csv",
+        "source_csv": "XPS南京/XPS-SnO2-1-CB/#2-narrow.csv",
+        "native_spe": "XPS南京/XPS-SnO2-1-CB/20230817.108.LK#2.spe",
+        "native_region_label": "C1s",
+        "points": 161,
+        "binding_energy_range_eV": [
+          278.8893,
+          298.8893
+        ],
+        "energy_step_eV": 0.125,
+        "pass_energy_eV": 69.0,
+        "export_minus_native_header_eV": 0.8893,
+        "max_abs_intensity_error_to_native": 0.0,
+        "native_xray_source": "Al 1486.6 mono"
+      }
+    },
+    "target": {
+      "Su1s": {
+        "path": "data/survey_target.csv",
+        "source_csv": "XPS南京/XPS-SnO2-1-CB/#6-survey.csv",
+        "native_spe": "XPS南京/XPS-SnO2-1-CB/20230817.115.LK#6.spe",
+        "native_region_label": "Su1s",
+        "points": 1376,
+        "binding_energy_range_eV": [
+          0.0,
+          1100.0
+        ],
+        "energy_step_eV": 0.8,
+        "pass_energy_eV": 224.0,
+        "export_minus_native_header_eV": 0.0,
+        "max_abs_intensity_error_to_native": 5.0000002374872565e-05,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "Sn3d5": {
+        "path": "data/sn3d_target.csv",
+        "source_csv": "XPS南京/XPS-SnO2-1-CB/#6-narrow.csv",
+        "native_spe": "XPS南京/XPS-SnO2-1-CB/20230817.109.LK#6.spe",
+        "native_region_label": "Sn3d5",
+        "points": 161,
+        "binding_energy_range_eV": [
+          481.2206,
+          501.2206
+        ],
+        "energy_step_eV": 0.125,
+        "pass_energy_eV": 69.0,
+        "export_minus_native_header_eV": 1.2206,
+        "max_abs_intensity_error_to_native": 5.0000002374872565e-05,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "S2p": {
+        "path": "data/s2p_target.csv",
+        "source_csv": "XPS南京/XPS-SnO2-1-CB/#6-narrow.csv",
+        "native_spe": "XPS南京/XPS-SnO2-1-CB/20230817.109.LK#6.spe",
+        "native_region_label": "S2p",
+        "points": 201,
+        "binding_energy_range_eV": [
+          156.2206,
+          176.2206
+        ],
+        "energy_step_eV": 0.1,
+        "pass_energy_eV": 224.0,
+        "export_minus_native_header_eV": 1.2206,
+        "max_abs_intensity_error_to_native": 0.0,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "O1s": {
+        "path": "data/o1s_target.csv",
+        "source_csv": "XPS南京/XPS-SnO2-1-CB/#6-narrow.csv",
+        "native_spe": "XPS南京/XPS-SnO2-1-CB/20230817.109.LK#6.spe",
+        "native_region_label": "O1s",
+        "points": 121,
+        "binding_energy_range_eV": [
+          526.2206,
+          541.2206
+        ],
+        "energy_step_eV": 0.125,
+        "pass_energy_eV": 69.0,
+        "export_minus_native_header_eV": 1.2206,
+        "max_abs_intensity_error_to_native": 5.0000002374872565e-05,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "P2s": {
+        "path": "data/p2s_target.csv",
+        "source_csv": "XPS南京/XPS-SnO2-1-CB/#6-narrow.csv",
+        "native_spe": "XPS南京/XPS-SnO2-1-CB/20230817.109.LK#6.spe",
+        "native_region_label": "P2s",
+        "points": 241,
+        "binding_energy_range_eV": [
+          176.2206,
+          200.2206
+        ],
+        "energy_step_eV": 0.1,
+        "pass_energy_eV": 224.0,
+        "export_minus_native_header_eV": 1.2206,
+        "max_abs_intensity_error_to_native": 0.0,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "P2p": {
+        "path": "data/p2p_target.csv",
+        "source_csv": "XPS南京/XPS-SnO2-1-CB/#6-narrow.csv",
+        "native_spe": "XPS南京/XPS-SnO2-1-CB/20230817.109.LK#6.spe",
+        "native_region_label": "P2p",
+        "points": 301,
+        "binding_energy_range_eV": [
+          121.2206,
+          151.2206
+        ],
+        "energy_step_eV": 0.1,
+        "pass_energy_eV": 224.0,
+        "export_minus_native_header_eV": 1.2206,
+        "max_abs_intensity_error_to_native": 0.0,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "C1s": {
+        "path": "data/c1s_target.csv",
+        "source_csv": "XPS南京/XPS-SnO2-1-CB/#6-narrow.csv",
+        "native_spe": "XPS南京/XPS-SnO2-1-CB/20230817.109.LK#6.spe",
+        "native_region_label": "C1s",
+        "points": 161,
+        "binding_energy_range_eV": [
+          279.2206,
+          299.2206
+        ],
+        "energy_step_eV": 0.125,
+        "pass_energy_eV": 69.0,
+        "export_minus_native_header_eV": 1.2206,
+        "max_abs_intensity_error_to_native": 0.0,
+        "native_xray_source": "Al 1486.6 mono"
+      }
+    }
+  },
+  "historical_fits": [
+    {
+      "fit_id": "o1s_control",
+      "role": "control",
+      "region": "O 1s",
+      "path": "fits/o1s_control.csv",
+      "source_fit_export": "XPS南京/O1s 分峰拟合文本/SnO2 O1s（xps 拟合）.dat",
+      "comparison_basis": "agent_experimental_export",
+      "source_comparison_trace": null,
+      "alignment": {
+        "fit_axis_minus_comparison_axis_eV": 0.0,
+        "max_abs_intensity_error": 0.0437,
+        "matched_points": 121
+      },
+      "fitted_points": 121,
+      "component_columns": [
+        "peak_1_plus_background",
+        "peak_2_plus_background"
+      ],
+      "fitted_binding_energy_range_eV": [
+        525.8893,
+        540.8893
+      ],
+      "max_abs_model_closure_error": 0.07,
+      "chemical_assignments": null,
+      "notes": "对照样品的历史双组分拟合，各组分沿用导出中的峰编号。"
+    },
+    {
+      "fit_id": "o1s_target",
+      "role": "target",
+      "region": "O 1s",
+      "path": "fits/o1s_target.csv",
+      "source_fit_export": "XPS南京/O1s 分峰拟合文本/SnO2+MBTP-CB O1S(xps 拟合).dat",
+      "comparison_basis": "agent_experimental_export",
+      "source_comparison_trace": null,
+      "alignment": {
+        "fit_axis_minus_comparison_axis_eV": 0.0,
+        "max_abs_intensity_error": 0.0437,
+        "matched_points": 121
+      },
+      "fitted_points": 121,
+      "component_columns": [
+        "peak_1_plus_background",
+        "peak_2_plus_background",
+        "peak_3_plus_background"
+      ],
+      "fitted_binding_energy_range_eV": [
+        526.2206,
+        541.2206
+      ],
+      "max_abs_model_closure_error": 0.06,
+      "chemical_assignments": null,
+      "notes": "目标样品的历史三组分拟合，各组分沿用导出中的峰编号。"
+    },
+    {
+      "fit_id": "o1s_target_alternate",
+      "role": "target",
+      "region": "O 1s",
+      "path": "fits/o1s_target_alternate.csv",
+      "source_fit_export": "XPS南京/XPS-SnO2-1-CB/XPS O1s信号分峰拟合/XPS O分峰拟合导出数据.dat",
+      "comparison_basis": "agent_experimental_export",
+      "source_comparison_trace": null,
+      "alignment": {
+        "fit_axis_minus_comparison_axis_eV": -0.08,
+        "max_abs_intensity_error": 0.0437,
+        "matched_points": 74
+      },
+      "fitted_points": 62,
+      "component_columns": [
+        "peak_1_plus_background",
+        "peak_2_plus_background"
+      ],
+      "fitted_binding_energy_range_eV": [
+        527.6406,
+        535.2656
+      ],
+      "max_abs_model_closure_error": 0.08,
+      "chemical_assignments": null,
+      "notes": "同一目标样品的替代双组分拟合，使用裁剪能区及相对输入轴 −0.08 eV 的能量偏移。"
+    },
+    {
+      "fit_id": "s2p_control_smoothed",
+      "role": "control",
+      "region": "S 2p",
+      "path": "fits/s2p_control_smoothed.csv",
+      "source_fit_export": "XPS南京/S2p 分峰拟合/SnO2 S2p分峰平滑处理数据.dat",
+      "comparison_basis": "historical_smoothed_trace",
+      "source_comparison_trace": "XPS南京/S2p 分峰拟合/SnO2 S2p分峰平滑处理.txt",
+      "alignment": {
+        "fit_axis_minus_comparison_axis_eV": 0.0,
+        "max_abs_intensity_error": 0.0062,
+        "matched_points": 201
+      },
+      "fitted_points": 161,
+      "component_columns": [
+        "peak_1_plus_background"
+      ],
+      "fitted_binding_energy_range_eV": [
+        155.9893,
+        171.9893
+      ],
+      "max_abs_model_closure_error": 0.0,
+      "chemical_assignments": null,
+      "notes": "该方案拟合的是历史平滑曲线。首轮及按需发放的输入仍使用实测导出。"
+    },
+    {
+      "fit_id": "s2p_target",
+      "role": "target",
+      "region": "S 2p",
+      "path": "fits/s2p_target.csv",
+      "source_fit_export": "XPS南京/S2p 分峰拟合/MBTP+SnO2 S2p分峰数据.dat",
+      "comparison_basis": "agent_experimental_export",
+      "source_comparison_trace": null,
+      "alignment": {
+        "fit_axis_minus_comparison_axis_eV": 0.0,
+        "max_abs_intensity_error": 0.0,
+        "matched_points": 201
+      },
+      "fitted_points": 121,
+      "component_columns": [
+        "peak_1_plus_background",
+        "peak_2_plus_background"
+      ],
+      "fitted_binding_energy_range_eV": [
+        159.9206,
+        171.9206
+      ],
+      "max_abs_model_closure_error": 0.01,
+      "chemical_assignments": null,
+      "notes": "目标样品的历史双组分拟合，保留导出中的未拟合边缘。"
+    },
+    {
+      "fit_id": "p2p_target",
+      "role": "target",
+      "region": "P 2p",
+      "path": "fits/p2p_target.csv",
+      "source_fit_export": "XPS南京/P2p 分峰拟合/MBTP SnO2 P 2p.dat",
+      "comparison_basis": "agent_experimental_export",
+      "source_comparison_trace": null,
+      "alignment": {
+        "fit_axis_minus_comparison_axis_eV": -0.046,
+        "max_abs_intensity_error": 0.0,
+        "matched_points": 301
+      },
+      "fitted_points": 191,
+      "component_columns": [
+        "peak_1_plus_background",
+        "peak_2_plus_background"
+      ],
+      "fitted_binding_energy_range_eV": [
+        129.9746,
+        148.9746
+      ],
+      "max_abs_model_closure_error": 0.01,
+      "chemical_assignments": null,
+      "notes": "只找到目标样品的历史拟合，拟合能量轴相对输入轴额外偏移 −0.046 eV。"
+    }
+  ],
+  "notes": [
+    "样品配对依据同目录的编号记录。历史文件中的材料别名按原记录保存。",
+    "实验拟合参考保留原有组分编号和处理方式。两套目标样品 O 1s 分峰可用于检验模型敏感性。",
+    "组分化学归属及其唯一性尚未独立核验。"
+  ]
+}

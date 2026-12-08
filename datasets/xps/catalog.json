@@ -1,0 +1,69 @@
+{
+  "version": "2026-12-05",
+  "cases": [
+    {
+      "id": "cu-evidence-limited-10",
+      "title": "XPS-CU-10 · 铜薄膜短时空气暴露后的表面氧化",
+      "source_kind": "simulated",
+      "primary_region": "cu2p",
+      "split_group": "XPS-CU-04",
+      "source_note": "用户提供模拟任务；参考模型参与了本系统开发，不能作为独立泛化测试。"
+    },
+    {
+      "id": "cu-oxidation-04",
+      "title": "XPS-CU-04 · 铜薄膜短时空气暴露后的表面氧化",
+      "source_kind": "simulated",
+      "primary_region": "culmm",
+      "split_group": "XPS-CU-04",
+      "source_note": "用户提供模拟任务；参考模型参与了本系统开发，不能作为独立泛化测试。"
+    },
+    {
+      "id": "fe-oxidation-05",
+      "title": "XPS-FE-05 · 铁氧化物涂层经轻度氧化后的价态变化",
+      "source_kind": "simulated",
+      "primary_region": "fe2p",
+      "split_group": "XPS-FE-05",
+      "source_note": "用户提供模拟任务；参考模型参与了本系统开发，不能作为独立泛化测试。"
+    },
+    {
+      "id": "ni-hydroxylation-06",
+      "title": "XPS-NI-06 · NiO 薄膜在潮湿空气暴露后的表面羟基化",
+      "source_kind": "simulated",
+      "primary_region": "ni2p",
+      "split_group": "XPS-NI-06",
+      "source_note": "用户提供模拟任务；参考模型参与了本系统开发，不能作为独立泛化测试。"
+    },
+    {
+      "id": "s-chemical-state-overlap-01",
+      "title": "XPS-S-OVERLAP-01 · 含硫薄膜中两类名义硫化学态的重叠",
+      "source_kind": "simulated",
+      "primary_region": "s2p",
+      "split_group": "XPS-S-OVERLAP-01",
+      "source_note": "用户提供模拟任务；参考模型参与了本系统开发，不能作为独立泛化测试。"
+    },
+    {
+      "id": "si-oxidation-01",
+      "title": "XPS-01 · 硅晶圆短时热处理后的表面氧化",
+      "source_kind": "simulated",
+      "primary_region": "si2p",
+      "split_group": "si-oxidation-01",
+      "source_note": "用户提供模拟任务；参考模型参与了本系统开发，不能作为独立泛化测试。"
+    },
+    {
+      "id": "wzr-1-buried-pvk",
+      "title": "XPS-EXP-WZR1-PVK · PVK 对照与 Buried PVK 样品的 XPS 对比",
+      "source_kind": "experimental",
+      "primary_region": "pb4f",
+      "split_group": "wzr-1-buried-pvk",
+      "source_note": "用户提供实验导出；历史拟合未经独立化学归属验证。"
+    },
+    {
+      "id": "wzr-1-sno2-interface",
+      "title": "XPS-EXP-WZR1-SNO2 · SnO₂ 对照与 CB-1 修饰样品的界面 XPS 对比",
+      "source_kind": "experimental",
+      "primary_region": "sn3d",
+      "split_group": "wzr-1-sno2-interface",
+      "source_note": "用户提供实验导出；历史拟合未经独立化学归属验证。"
+    }
+  ]
+}

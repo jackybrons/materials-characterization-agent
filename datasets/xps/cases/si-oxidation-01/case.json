@@ -1,0 +1,71 @@
+{
+  "id": "si-oxidation-01",
+  "title": "XPS-01 · 硅晶圆短时热处理后的表面氧化",
+  "source_kind": "simulated",
+  "scenario": "从同一批 Si(100) 晶圆取两片，采用相同清洗和转移流程。Control 不做额外热处理，target 在含氧气氛中短时热处理。两片在相同名义几何条件下测量，表面可能残留少量空气暴露带来的碳。研究人员想确认处理后有没有发生轻微的表面氧化。",
+  "question": "比较 control 与 target，判断短时热处理是否改变了表面氧化程度，并说明证据支持到什么程度。",
+  "notes": [],
+  "labels": {
+    "control": "Control",
+    "target": "Target"
+  },
+  "regions": [
+    {
+      "key": "si2p",
+      "label": "Si 2p",
+      "spectra": {
+        "control": {
+          "file": "si2p_control.csv",
+          "acquisition": {}
+        },
+        "target": {
+          "file": "si2p_target.csv",
+          "acquisition": {}
+        }
+      },
+      "reference_model": "si2p"
+    },
+    {
+      "key": "o1s",
+      "label": "O 1s",
+      "spectra": {
+        "control": {
+          "file": "o1s_control.csv",
+          "acquisition": {}
+        },
+        "target": {
+          "file": "o1s_target.csv",
+          "acquisition": {}
+        }
+      }
+    },
+    {
+      "key": "c1s",
+      "label": "C 1s",
+      "spectra": {
+        "control": {
+          "file": "c1s_control.csv",
+          "acquisition": {}
+        },
+        "target": {
+          "file": "c1s_target.csv",
+          "acquisition": {}
+        }
+      }
+    }
+  ],
+  "surveys": {
+    "control": {
+      "file": "survey_control.csv",
+      "acquisition": {}
+    },
+    "target": {
+      "file": "survey_target.csv",
+      "acquisition": {}
+    }
+  },
+  "historical_fits": [],
+  "split_group": "si-oxidation-01",
+  "source_note": "用户提供模拟任务；参考模型参与了本系统开发，不能作为独立泛化测试。",
+  "primary_region": "si2p"
+}

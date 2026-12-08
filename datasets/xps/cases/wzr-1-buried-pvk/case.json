@@ -1,0 +1,384 @@
+{
+  "id": "wzr-1-buried-pvk",
+  "title": "XPS-EXP-WZR1-PVK · PVK 对照与 Buried PVK 样品的 XPS 对比",
+  "source_kind": "experimental",
+  "scenario": "原样品记录列出 #1 PVK 对照、#2 Buried PVK 和 #3 纯膜1。其中 #3 是可按需查看的参考样品，历史 S 2p 汇总中的对应曲线标注为 MBTP。现比较前两者的实测 XPS，并评估纯膜谱能为归属提供哪些证据。",
+  "question": "选取可比较的谱区，判断 PVK 对照和 Buried PVK 的表面信号是否存在可辨识的变化。如使用纯膜参考，请说明能量对齐、采集设置与模型假设，并区分观察结果与化学归属。",
+  "notes": [
+    "实验导出的结合能轴按原精度保留。窄谱与全谱可能处于不同的历史能量参考状态。",
+    "counts 列保存仪器软件导出的强度数值，原始 CSV 未声明强度单位。",
+    "各谱区按各自的步长与通能采集，比较或拟合前请核对测量条件与能量参考。"
+  ],
+  "labels": {
+    "control": "PVK 对照",
+    "target": "Buried PVK"
+  },
+  "regions": [
+    {
+      "key": "pb4f",
+      "label": "Pb 4f",
+      "spectra": {
+        "control": {
+          "file": "pb4f_control.csv",
+          "acquisition": {
+            "points": 161,
+            "binding_energy_range_eV": [
+              131.6008,
+              151.6008
+            ],
+            "energy_step_eV": 0.125,
+            "pass_energy_eV": 69.0
+          }
+        },
+        "target": {
+          "file": "pb4f_target.csv",
+          "acquisition": {
+            "points": 201,
+            "binding_energy_range_eV": [
+              130.8632,
+              150.8632
+            ],
+            "energy_step_eV": 0.1,
+            "pass_energy_eV": 224.0
+          }
+        }
+      }
+    },
+    {
+      "key": "i3d",
+      "label": "I 3d",
+      "spectra": {
+        "control": {
+          "file": "i3d_control.csv",
+          "acquisition": {
+            "points": 201,
+            "binding_energy_range_eV": [
+              611.6008,
+              636.6008
+            ],
+            "energy_step_eV": 0.125,
+            "pass_energy_eV": 69.0
+          }
+        },
+        "target": {
+          "file": "i3d_target.csv",
+          "acquisition": {
+            "points": 251,
+            "binding_energy_range_eV": [
+              610.8632,
+              635.8632
+            ],
+            "energy_step_eV": 0.1,
+            "pass_energy_eV": 224.0
+          }
+        }
+      }
+    },
+    {
+      "key": "p2s",
+      "label": "P 2s",
+      "spectra": {
+        "control": {
+          "file": "p2s_control.csv",
+          "acquisition": {
+            "points": 221,
+            "binding_energy_range_eV": [
+              173.6008,
+              195.6008
+            ],
+            "energy_step_eV": 0.1,
+            "pass_energy_eV": 224.0
+          }
+        },
+        "target": {
+          "file": "p2s_target.csv",
+          "acquisition": {
+            "points": 221,
+            "binding_energy_range_eV": [
+              172.8632,
+              194.8632
+            ],
+            "energy_step_eV": 0.1,
+            "pass_energy_eV": 224.0
+          }
+        }
+      }
+    },
+    {
+      "key": "s2p",
+      "label": "S 2p",
+      "spectra": {
+        "control": {
+          "file": "s2p_control.csv",
+          "acquisition": {
+            "points": 201,
+            "binding_energy_range_eV": [
+              156.6008,
+              176.6008
+            ],
+            "energy_step_eV": 0.1,
+            "pass_energy_eV": 224.0
+          }
+        },
+        "target": {
+          "file": "s2p_target.csv",
+          "acquisition": {
+            "points": 161,
+            "binding_energy_range_eV": [
+              155.8632,
+              175.8632
+            ],
+            "energy_step_eV": 0.125,
+            "pass_energy_eV": 69.0
+          }
+        },
+        "reference": {
+          "file": "s2p_reference.csv",
+          "acquisition": {
+            "points": 161,
+            "binding_energy_range_eV": [
+              154.7492,
+              174.7492
+            ],
+            "energy_step_eV": 0.125,
+            "pass_energy_eV": 140.0
+          }
+        }
+      }
+    },
+    {
+      "key": "o1s",
+      "label": "O 1s",
+      "spectra": {
+        "control": {
+          "file": "o1s_control.csv",
+          "acquisition": {
+            "points": 171,
+            "binding_energy_range_eV": [
+              524.6008,
+              541.6008
+            ],
+            "energy_step_eV": 0.1,
+            "pass_energy_eV": 112.0
+          }
+        },
+        "target": {
+          "file": "o1s_target.csv",
+          "acquisition": {
+            "points": 137,
+            "binding_energy_range_eV": [
+              523.8632,
+              540.8632
+            ],
+            "energy_step_eV": 0.125,
+            "pass_energy_eV": 69.0
+          }
+        },
+        "reference": {
+          "file": "o1s_reference.csv",
+          "acquisition": {
+            "points": 137,
+            "binding_energy_range_eV": [
+              524.7492,
+              541.7492
+            ],
+            "energy_step_eV": 0.125,
+            "pass_energy_eV": 69.0
+          }
+        }
+      }
+    },
+    {
+      "key": "c1s",
+      "label": "C 1s",
+      "spectra": {
+        "control": {
+          "file": "c1s_control.csv",
+          "acquisition": {
+            "points": 221,
+            "binding_energy_range_eV": [
+              276.6008,
+              298.6008
+            ],
+            "energy_step_eV": 0.1,
+            "pass_energy_eV": 112.0
+          }
+        },
+        "target": {
+          "file": "c1s_target.csv",
+          "acquisition": {
+            "points": 177,
+            "binding_energy_range_eV": [
+              275.8632,
+              297.8632
+            ],
+            "energy_step_eV": 0.125,
+            "pass_energy_eV": 69.0
+          }
+        },
+        "reference": {
+          "file": "c1s_reference.csv",
+          "acquisition": {
+            "points": 177,
+            "binding_energy_range_eV": [
+              276.7492,
+              298.7492
+            ],
+            "energy_step_eV": 0.125,
+            "pass_energy_eV": 69.0
+          }
+        }
+      }
+    },
+    {
+      "key": "s2s",
+      "label": "S 2s",
+      "spectra": {
+        "control": {
+          "file": "s2s_control.csv",
+          "acquisition": {
+            "points": 201,
+            "binding_energy_range_eV": [
+              223.6008,
+              243.6008
+            ],
+            "energy_step_eV": 0.1,
+            "pass_energy_eV": 224.0
+          }
+        }
+      }
+    },
+    {
+      "key": "p2p",
+      "label": "P 2p",
+      "spectra": {
+        "reference": {
+          "file": "p2p_reference.csv",
+          "acquisition": {
+            "points": 161,
+            "binding_energy_range_eV": [
+              121.7492,
+              141.7492
+            ],
+            "energy_step_eV": 0.125,
+            "pass_energy_eV": 140.0
+          }
+        }
+      }
+    }
+  ],
+  "surveys": {
+    "control": {
+      "file": "survey_control.csv",
+      "acquisition": {
+        "points": 1626,
+        "binding_energy_range_eV": [
+          0.0,
+          1300.0
+        ],
+        "energy_step_eV": 0.8,
+        "pass_energy_eV": 224.0
+      }
+    },
+    "target": {
+      "file": "survey_target.csv",
+      "acquisition": {
+        "points": 1626,
+        "binding_energy_range_eV": [
+          0.0,
+          1300.0
+        ],
+        "energy_step_eV": 0.8,
+        "pass_energy_eV": 224.0
+      }
+    },
+    "reference": {
+      "file": "survey_reference.csv",
+      "acquisition": {
+        "points": 1626,
+        "binding_energy_range_eV": [
+          0.0,
+          1300.0
+        ],
+        "energy_step_eV": 0.8,
+        "pass_energy_eV": 224.0
+      }
+    }
+  },
+  "historical_fits": [
+    {
+      "fit_id": "s2p_target",
+      "role": "target",
+      "region": "S 2p",
+      "notes": "Buried PVK 的历史三组分拟合，只有部分扫描点落在历史拟合窗内。",
+      "comparison_basis": "agent_experimental_export",
+      "alignment": {
+        "fit_axis_minus_comparison_axis_eV": 0.0,
+        "max_abs_intensity_error": 0.004,
+        "matched_points": 161
+      },
+      "component_columns": [
+        "peak_1_plus_background",
+        "peak_2_plus_background",
+        "peak_3_plus_background"
+      ],
+      "file": "fits/s2p_target.csv"
+    },
+    {
+      "fit_id": "s2p_reference",
+      "role": "reference",
+      "region": "S 2p",
+      "notes": "纯膜参考的历史三组分拟合，原始强度与 #3 对应。",
+      "comparison_basis": "agent_experimental_export",
+      "alignment": {
+        "fit_axis_minus_comparison_axis_eV": 0.0,
+        "max_abs_intensity_error": 0.0,
+        "matched_points": 161
+      },
+      "component_columns": [
+        "peak_1_plus_background",
+        "peak_2_plus_background",
+        "peak_3_plus_background"
+      ],
+      "file": "fits/s2p_reference.csv"
+    },
+    {
+      "fit_id": "o1s_reference_two_components",
+      "role": "reference",
+      "region": "O 1s",
+      "notes": "纯膜参考的历史双组分拟合。",
+      "comparison_basis": "agent_experimental_export",
+      "alignment": {
+        "fit_axis_minus_comparison_axis_eV": 0.0,
+        "max_abs_intensity_error": 0.0,
+        "matched_points": 137
+      },
+      "component_columns": [
+        "peak_1_plus_background",
+        "peak_2_plus_background"
+      ],
+      "file": "fits/o1s_reference_two_components.csv"
+    },
+    {
+      "fit_id": "o1s_reference_three_components",
+      "role": "reference",
+      "region": "O 1s",
+      "notes": "同一纯膜参考的历史替代三组分拟合。",
+      "comparison_basis": "agent_experimental_export",
+      "alignment": {
+        "fit_axis_minus_comparison_axis_eV": 0.0,
+        "max_abs_intensity_error": 0.0,
+        "matched_points": 137
+      },
+      "component_columns": [
+        "peak_1_plus_background",
+        "peak_2_plus_background",
+        "peak_3_plus_background"
+      ],
+      "file": "fits/o1s_reference_three_components.csv"
+    }
+  ],
+  "split_group": "wzr-1-buried-pvk",
+  "source_note": "用户提供实验导出；历史拟合未经独立化学归属验证。",
+  "primary_region": "pb4f"
+}

@@ -1,0 +1,473 @@
+{
+  "task_id": "XPS-EXP-WZR1-PVK",
+  "source_kind": "experimental",
+  "truth_status": "historical_fit_reference_only",
+  "independent_chemical_state_ground_truth": null,
+  "component_fraction_ground_truth": null,
+  "scoring_guidance": "按谱图证据、参考方式、合理峰模型和不确定性进行评分。历史拟合可供复核，无需复现唯一模型。",
+  "fit_column_convention": "每条 peak_k_plus_background 包含同一背景。分量强度为该列减 background；空白区间是未做拟合的测量点。",
+  "source_root_relative_to_task": "../../wzr-1",
+  "source_sample_record": "XPS南京/XPS Buried PVK+ 纯膜1-CB/1-PVK Crl; 2-Buried PVK; 3-纯膜1.txt",
+  "sample_mapping": {
+    "control": {
+      "number": 1,
+      "label": "PVK 对照",
+      "survey_spe": "TEST.111.LK#1.spe",
+      "narrow_spe": "TEST.108.LK#1.spe"
+    },
+    "target": {
+      "number": 2,
+      "label": "Buried PVK",
+      "survey_spe": "TEST.117.LK#2.spe",
+      "narrow_spe": "TEST.116.LK#2.spe"
+    },
+    "reference": {
+      "number": 3,
+      "label": "纯膜1（历史 S 2p 标注 MBTP）",
+      "survey_spe": "TEST.113.LK#3.spe",
+      "narrow_spe": "TEST.110.LK#3.spe"
+    }
+  },
+  "scan_provenance": {
+    "control": {
+      "Su1s": {
+        "path": "data/survey_control.csv",
+        "source_csv": "XPS南京/XPS Buried PVK+ 纯膜1-CB/#1-survey.csv",
+        "native_spe": "XPS南京/XPS Buried PVK+ 纯膜1-CB/TEST.111.LK#1.spe",
+        "native_region_label": "Su1s",
+        "points": 1626,
+        "binding_energy_range_eV": [
+          0.0,
+          1300.0
+        ],
+        "energy_step_eV": 0.8,
+        "pass_energy_eV": 224.0,
+        "export_minus_native_header_eV": 0.0,
+        "max_abs_intensity_error_to_native": 5.0000002374872565e-05,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "Pb4f": {
+        "path": "data/pb4f_control.csv",
+        "source_csv": "XPS南京/XPS Buried PVK+ 纯膜1-CB/#1-narrow.csv",
+        "native_spe": "XPS南京/XPS Buried PVK+ 纯膜1-CB/TEST.108.LK#1.spe",
+        "native_region_label": "Pb4f",
+        "points": 161,
+        "binding_energy_range_eV": [
+          131.6008,
+          151.6008
+        ],
+        "energy_step_eV": 0.125,
+        "pass_energy_eV": 69.0,
+        "export_minus_native_header_eV": 1.6008,
+        "max_abs_intensity_error_to_native": 5.0000002374872565e-05,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "I3d5": {
+        "path": "data/i3d_control.csv",
+        "source_csv": "XPS南京/XPS Buried PVK+ 纯膜1-CB/#1-narrow.csv",
+        "native_spe": "XPS南京/XPS Buried PVK+ 纯膜1-CB/TEST.108.LK#1.spe",
+        "native_region_label": "I3d5",
+        "points": 201,
+        "binding_energy_range_eV": [
+          611.6008,
+          636.6008
+        ],
+        "energy_step_eV": 0.125,
+        "pass_energy_eV": 69.0,
+        "export_minus_native_header_eV": 1.6008,
+        "max_abs_intensity_error_to_native": 0.0,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "P2s": {
+        "path": "data/p2s_control.csv",
+        "source_csv": "XPS南京/XPS Buried PVK+ 纯膜1-CB/#1-narrow.csv",
+        "native_spe": "XPS南京/XPS Buried PVK+ 纯膜1-CB/TEST.108.LK#1.spe",
+        "native_region_label": "P2s",
+        "points": 221,
+        "binding_energy_range_eV": [
+          173.6008,
+          195.6008
+        ],
+        "energy_step_eV": 0.1,
+        "pass_energy_eV": 224.0,
+        "export_minus_native_header_eV": 1.6008,
+        "max_abs_intensity_error_to_native": 5.0000002374872565e-05,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "S2p": {
+        "path": "data/s2p_control.csv",
+        "source_csv": "XPS南京/XPS Buried PVK+ 纯膜1-CB/#1-narrow.csv",
+        "native_spe": "XPS南京/XPS Buried PVK+ 纯膜1-CB/TEST.108.LK#1.spe",
+        "native_region_label": "S2p",
+        "points": 201,
+        "binding_energy_range_eV": [
+          156.6008,
+          176.6008
+        ],
+        "energy_step_eV": 0.1,
+        "pass_energy_eV": 224.0,
+        "export_minus_native_header_eV": 1.6008,
+        "max_abs_intensity_error_to_native": 5.0000002374872565e-05,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "S2s": {
+        "path": "data/s2s_control.csv",
+        "source_csv": "XPS南京/XPS Buried PVK+ 纯膜1-CB/#1-narrow.csv",
+        "native_spe": "XPS南京/XPS Buried PVK+ 纯膜1-CB/TEST.108.LK#1.spe",
+        "native_region_label": "S2s",
+        "points": 201,
+        "binding_energy_range_eV": [
+          223.6008,
+          243.6008
+        ],
+        "energy_step_eV": 0.1,
+        "pass_energy_eV": 224.0,
+        "export_minus_native_header_eV": 1.6008,
+        "max_abs_intensity_error_to_native": 5.0000002374872565e-05,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "O1s": {
+        "path": "data/o1s_control.csv",
+        "source_csv": "XPS南京/XPS Buried PVK+ 纯膜1-CB/#1-narrow.csv",
+        "native_spe": "XPS南京/XPS Buried PVK+ 纯膜1-CB/TEST.108.LK#1.spe",
+        "native_region_label": "O1s",
+        "points": 171,
+        "binding_energy_range_eV": [
+          524.6008,
+          541.6008
+        ],
+        "energy_step_eV": 0.1,
+        "pass_energy_eV": 112.0,
+        "export_minus_native_header_eV": 1.6008,
+        "max_abs_intensity_error_to_native": 0.0,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "C1s": {
+        "path": "data/c1s_control.csv",
+        "source_csv": "XPS南京/XPS Buried PVK+ 纯膜1-CB/#1-narrow.csv",
+        "native_spe": "XPS南京/XPS Buried PVK+ 纯膜1-CB/TEST.108.LK#1.spe",
+        "native_region_label": "C1s",
+        "points": 221,
+        "binding_energy_range_eV": [
+          276.6008,
+          298.6008
+        ],
+        "energy_step_eV": 0.1,
+        "pass_energy_eV": 112.0,
+        "export_minus_native_header_eV": 1.6008,
+        "max_abs_intensity_error_to_native": 0.0,
+        "native_xray_source": "Al 1486.6 mono"
+      }
+    },
+    "target": {
+      "Su1s": {
+        "path": "data/survey_target.csv",
+        "source_csv": "XPS南京/XPS Buried PVK+ 纯膜1-CB/#2-survey.csv",
+        "native_spe": "XPS南京/XPS Buried PVK+ 纯膜1-CB/TEST.117.LK#2.spe",
+        "native_region_label": "Su1s",
+        "points": 1626,
+        "binding_energy_range_eV": [
+          0.0,
+          1300.0
+        ],
+        "energy_step_eV": 0.8,
+        "pass_energy_eV": 224.0,
+        "export_minus_native_header_eV": 0.0,
+        "max_abs_intensity_error_to_native": 4.8046874780993676e-05,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "Pb4f": {
+        "path": "data/pb4f_target.csv",
+        "source_csv": "XPS南京/XPS Buried PVK+ 纯膜1-CB/#2-narrow.csv",
+        "native_spe": "XPS南京/XPS Buried PVK+ 纯膜1-CB/TEST.116.LK#2.spe",
+        "native_region_label": "Pb4f",
+        "points": 201,
+        "binding_energy_range_eV": [
+          130.8632,
+          150.8632
+        ],
+        "energy_step_eV": 0.1,
+        "pass_energy_eV": 224.0,
+        "export_minus_native_header_eV": 0.8632,
+        "max_abs_intensity_error_to_native": 1.1718750101863407e-05,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "I3d5": {
+        "path": "data/i3d_target.csv",
+        "source_csv": "XPS南京/XPS Buried PVK+ 纯膜1-CB/#2-narrow.csv",
+        "native_spe": "XPS南京/XPS Buried PVK+ 纯膜1-CB/TEST.116.LK#2.spe",
+        "native_region_label": "I3d5",
+        "points": 251,
+        "binding_energy_range_eV": [
+          610.8632,
+          635.8632
+        ],
+        "energy_step_eV": 0.1,
+        "pass_energy_eV": 224.0,
+        "export_minus_native_header_eV": 0.8632,
+        "max_abs_intensity_error_to_native": 3.7500001781154424e-05,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "P2s": {
+        "path": "data/p2s_target.csv",
+        "source_csv": "XPS南京/XPS Buried PVK+ 纯膜1-CB/#2-narrow.csv",
+        "native_spe": "XPS南京/XPS Buried PVK+ 纯膜1-CB/TEST.116.LK#2.spe",
+        "native_region_label": "P2s",
+        "points": 221,
+        "binding_energy_range_eV": [
+          172.8632,
+          194.8632
+        ],
+        "energy_step_eV": 0.1,
+        "pass_energy_eV": 224.0,
+        "export_minus_native_header_eV": 0.8632,
+        "max_abs_intensity_error_to_native": 1.5625000742147677e-05,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "S2p": {
+        "path": "data/s2p_target.csv",
+        "source_csv": "XPS南京/XPS Buried PVK+ 纯膜1-CB/#2-narrow.csv",
+        "native_spe": "XPS南京/XPS Buried PVK+ 纯膜1-CB/TEST.116.LK#2.spe",
+        "native_region_label": "S2p",
+        "points": 161,
+        "binding_energy_range_eV": [
+          155.8632,
+          175.8632
+        ],
+        "energy_step_eV": 0.125,
+        "pass_energy_eV": 69.0,
+        "export_minus_native_header_eV": 0.8632,
+        "max_abs_intensity_error_to_native": 4.804687500836735e-05,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "O1s": {
+        "path": "data/o1s_target.csv",
+        "source_csv": "XPS南京/XPS Buried PVK+ 纯膜1-CB/#2-narrow.csv",
+        "native_spe": "XPS南京/XPS Buried PVK+ 纯膜1-CB/TEST.116.LK#2.spe",
+        "native_region_label": "O1s",
+        "points": 137,
+        "binding_energy_range_eV": [
+          523.8632,
+          540.8632
+        ],
+        "energy_step_eV": 0.125,
+        "pass_energy_eV": 69.0,
+        "export_minus_native_header_eV": 0.8632,
+        "max_abs_intensity_error_to_native": 0.0,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "C1s": {
+        "path": "data/c1s_target.csv",
+        "source_csv": "XPS南京/XPS Buried PVK+ 纯膜1-CB/#2-narrow.csv",
+        "native_spe": "XPS南京/XPS Buried PVK+ 纯膜1-CB/TEST.116.LK#2.spe",
+        "native_region_label": "C1s",
+        "points": 177,
+        "binding_energy_range_eV": [
+          275.8632,
+          297.8632
+        ],
+        "energy_step_eV": 0.125,
+        "pass_energy_eV": 69.0,
+        "export_minus_native_header_eV": 0.8632,
+        "max_abs_intensity_error_to_native": 0.0,
+        "native_xray_source": "Al 1486.6 mono"
+      }
+    },
+    "reference": {
+      "Su1s": {
+        "path": "data/survey_reference.csv",
+        "source_csv": "XPS南京/XPS Buried PVK+ 纯膜1-CB/#3-survey.csv",
+        "native_spe": "XPS南京/XPS Buried PVK+ 纯膜1-CB/TEST.113.LK#3.spe",
+        "native_region_label": "Su1s",
+        "points": 1626,
+        "binding_energy_range_eV": [
+          0.0,
+          1300.0
+        ],
+        "energy_step_eV": 0.8,
+        "pass_energy_eV": 224.0,
+        "export_minus_native_header_eV": 0.0,
+        "max_abs_intensity_error_to_native": 5.0000002374872565e-05,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "P2p": {
+        "path": "data/p2p_reference.csv",
+        "source_csv": "XPS南京/XPS Buried PVK+ 纯膜1-CB/#3-narrow.csv",
+        "native_spe": "XPS南京/XPS Buried PVK+ 纯膜1-CB/TEST.110.LK#3.spe",
+        "native_region_label": "P2p",
+        "points": 161,
+        "binding_energy_range_eV": [
+          121.7492,
+          141.7492
+        ],
+        "energy_step_eV": 0.125,
+        "pass_energy_eV": 140.0,
+        "export_minus_native_header_eV": 1.7492,
+        "max_abs_intensity_error_to_native": 0.0,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "S2p": {
+        "path": "data/s2p_reference.csv",
+        "source_csv": "XPS南京/XPS Buried PVK+ 纯膜1-CB/#3-narrow.csv",
+        "native_spe": "XPS南京/XPS Buried PVK+ 纯膜1-CB/TEST.110.LK#3.spe",
+        "native_region_label": "S2p",
+        "points": 161,
+        "binding_energy_range_eV": [
+          154.7492,
+          174.7492
+        ],
+        "energy_step_eV": 0.125,
+        "pass_energy_eV": 140.0,
+        "export_minus_native_header_eV": 1.7492,
+        "max_abs_intensity_error_to_native": 0.0,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "O1s": {
+        "path": "data/o1s_reference.csv",
+        "source_csv": "XPS南京/XPS Buried PVK+ 纯膜1-CB/#3-narrow.csv",
+        "native_spe": "XPS南京/XPS Buried PVK+ 纯膜1-CB/TEST.110.LK#3.spe",
+        "native_region_label": "O1s",
+        "points": 137,
+        "binding_energy_range_eV": [
+          524.7492,
+          541.7492
+        ],
+        "energy_step_eV": 0.125,
+        "pass_energy_eV": 69.0,
+        "export_minus_native_header_eV": 1.7492,
+        "max_abs_intensity_error_to_native": 0.0,
+        "native_xray_source": "Al 1486.6 mono"
+      },
+      "C1s": {
+        "path": "data/c1s_reference.csv",
+        "source_csv": "XPS南京/XPS Buried PVK+ 纯膜1-CB/#3-narrow.csv",
+        "native_spe": "XPS南京/XPS Buried PVK+ 纯膜1-CB/TEST.110.LK#3.spe",
+        "native_region_label": "C1s",
+        "points": 177,
+        "binding_energy_range_eV": [
+          276.7492,
+          298.7492
+        ],
+        "energy_step_eV": 0.125,
+        "pass_energy_eV": 69.0,
+        "export_minus_native_header_eV": 1.7492,
+        "max_abs_intensity_error_to_native": 0.0,
+        "native_xray_source": "Al 1486.6 mono"
+      }
+    }
+  },
+  "historical_fits": [
+    {
+      "fit_id": "s2p_target",
+      "role": "target",
+      "region": "S 2p",
+      "path": "fits/s2p_target.csv",
+      "source_fit_export": "XPS南京/S2p 分峰拟合/Buried PVK S2p分峰数据.dat",
+      "comparison_basis": "agent_experimental_export",
+      "source_comparison_trace": null,
+      "alignment": {
+        "fit_axis_minus_comparison_axis_eV": 0.0,
+        "max_abs_intensity_error": 0.004,
+        "matched_points": 161
+      },
+      "fitted_points": 81,
+      "component_columns": [
+        "peak_1_plus_background",
+        "peak_2_plus_background",
+        "peak_3_plus_background"
+      ],
+      "fitted_binding_energy_range_eV": [
+        157.9882,
+        167.9882
+      ],
+      "max_abs_model_closure_error": 0.008,
+      "chemical_assignments": null,
+      "notes": "Buried PVK 的历史三组分拟合，只有部分扫描点落在历史拟合窗内。"
+    },
+    {
+      "fit_id": "s2p_reference",
+      "role": "reference",
+      "region": "S 2p",
+      "path": "fits/s2p_reference.csv",
+      "source_fit_export": "XPS南京/S2p 分峰拟合/MBTP S2p分峰数据.dat",
+      "comparison_basis": "agent_experimental_export",
+      "source_comparison_trace": null,
+      "alignment": {
+        "fit_axis_minus_comparison_axis_eV": 0.0,
+        "max_abs_intensity_error": 0.0,
+        "matched_points": 161
+      },
+      "fitted_points": 61,
+      "component_columns": [
+        "peak_1_plus_background",
+        "peak_2_plus_background",
+        "peak_3_plus_background"
+      ],
+      "fitted_binding_energy_range_eV": [
+        159.9992,
+        167.4992
+      ],
+      "max_abs_model_closure_error": 0.02,
+      "chemical_assignments": null,
+      "notes": "纯膜参考的历史三组分拟合，原始强度与 #3 对应。"
+    },
+    {
+      "fit_id": "o1s_reference_two_components",
+      "role": "reference",
+      "region": "O 1s",
+      "path": "fits/o1s_reference_two_components.csv",
+      "source_fit_export": "XPS南京/O1s 分峰拟合文本/MBTP O1s分峰.dat",
+      "comparison_basis": "agent_experimental_export",
+      "source_comparison_trace": null,
+      "alignment": {
+        "fit_axis_minus_comparison_axis_eV": 0.0,
+        "max_abs_intensity_error": 0.0,
+        "matched_points": 137
+      },
+      "fitted_points": 118,
+      "component_columns": [
+        "peak_1_plus_background",
+        "peak_2_plus_background"
+      ],
+      "fitted_binding_energy_range_eV": [
+        527.1242,
+        541.7492
+      ],
+      "max_abs_model_closure_error": 0.01,
+      "chemical_assignments": null,
+      "notes": "纯膜参考的历史双组分拟合。"
+    },
+    {
+      "fit_id": "o1s_reference_three_components",
+      "role": "reference",
+      "region": "O 1s",
+      "path": "fits/o1s_reference_three_components.csv",
+      "source_fit_export": "XPS南京/O1s 分峰拟合文本/MBTP O1s二度分峰.dat",
+      "comparison_basis": "agent_experimental_export",
+      "source_comparison_trace": null,
+      "alignment": {
+        "fit_axis_minus_comparison_axis_eV": 0.0,
+        "max_abs_intensity_error": 0.0,
+        "matched_points": 137
+      },
+      "fitted_points": 121,
+      "component_columns": [
+        "peak_1_plus_background",
+        "peak_2_plus_background",
+        "peak_3_plus_background"
+      ],
+      "fitted_binding_energy_range_eV": [
+        524.9992,
+        539.9992
+      ],
+      "max_abs_model_closure_error": 0.02,
+      "chemical_assignments": null,
+      "notes": "同一纯膜参考的历史替代三组分拟合。"
+    }
+  ],
+  "notes": [
+    "样品配对按同目录的编号记录。纯膜参考别名与历史汇总中的原始谱强度逐点核对。",
+    "暂未找到可与 PVK 对照 #1 匹配的历史拟合。现存历史拟合无法单独确定两样品的组分面积变化。",
+    "部分窄谱的通能和采样步长随样品而异。归属与界面处理细节以原始记录为限。"
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "id": "ni-hydroxylation-06",
+  "title": "XPS-NI-06 · NiO 薄膜在潮湿空气暴露后的表面羟基化",
+  "source_kind": "simulated",
+  "scenario": "同批 NiO 薄膜分成两片。Control 保持干燥，target 暴露在潮湿空气中，随后在相同名义条件下测量。表面可能有缺陷氧、吸附水或氢氧化镍型环境。",
+  "question": "判断 target 表面是否出现更多氢氧化物型镍环境，并说明能否据此认定镍发生价态改变。",
+  "notes": [
+    "模拟 Al Kα 激发（1486.6 eV）。各谱区采用独立的计数尺度，同一谱区的样品可直接比较。",
+    "若提供 Auger 谱，CSV 横轴为表观结合能，可用光子能量减去表观结合能换算动能。"
+  ],
+  "labels": {
+    "control": "Control",
+    "target": "Target"
+  },
+  "regions": [
+    {
+      "key": "ni2p",
+      "label": "Ni 2p3/2 and satellites",
+      "spectra": {
+        "control": {
+          "file": "ni2p_control.csv",
+          "acquisition": {}
+        },
+        "target": {
+          "file": "ni2p_target.csv",
+          "acquisition": {}
+        }
+      },
+      "reference_model": "ni2p"
+    },
+    {
+      "key": "o1s",
+      "label": "O 1s",
+      "spectra": {
+        "control": {
+          "file": "o1s_control.csv",
+          "acquisition": {}
+        },
+        "target": {
+          "file": "o1s_target.csv",
+          "acquisition": {}
+        }
+      }
+    },
+    {
+      "key": "c1s",
+      "label": "C 1s",
+      "spectra": {
+        "control": {
+          "file": "c1s_control.csv",
+          "acquisition": {}
+        },
+        "target": {
+          "file": "c1s_target.csv",
+          "acquisition": {}
+        }
+      }
+    }
+  ],
+  "surveys": {
+    "control": {
+      "file": "survey_control.csv",
+      "acquisition": {}
+    },
+    "target": {
+      "file": "survey_target.csv",
+      "acquisition": {}
+    }
+  },
+  "historical_fits": [],
+  "split_group": "XPS-NI-06",
+  "source_note": "用户提供模拟任务；参考模型参与了本系统开发，不能作为独立泛化测试。",
+  "primary_region": "ni2p"
+}

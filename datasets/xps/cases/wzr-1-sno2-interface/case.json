@@ -1,0 +1,331 @@
+{
+  "id": "wzr-1-sno2-interface",
+  "title": "XPS-EXP-WZR1-SNO2 · SnO₂ 对照与 CB-1 修饰样品的界面 XPS 对比",
+  "source_kind": "experimental",
+  "scenario": "对照样品为 SnO₂（原编号 #2），目标样品为 CB-1 修饰的 SnO₂（原编号 #6）。历史分析文件中也将目标样品记为 MBTP+SnO₂。现有两套样品的实测全谱和窄谱，拟评估处理后哪些表面信号发生可辨识的变化。",
+  "question": "比较对照和目标样品，结合全谱选取相关窄谱，核对能量参考后评估差异。说明哪些组分可以可靠辨析、哪些归属还需要参考样品或独立证据。",
+  "notes": [
+    "实验导出的结合能轴按原精度保留。窄谱与全谱可能处于不同的历史能量参考状态。",
+    "counts 列保存仪器软件导出的强度数值，原始 CSV 未声明强度单位。",
+    "各谱区按各自的步长与通能采集，比较或拟合前请核对测量条件与能量参考。"
+  ],
+  "labels": {
+    "control": "SnO₂",
+    "target": "CB-1 修饰的 SnO₂（历史标注 MBTP+SnO₂）"
+  },
+  "regions": [
+    {
+      "key": "sn3d",
+      "label": "Sn 3d",
+      "spectra": {
+        "control": {
+          "file": "sn3d_control.csv",
+          "acquisition": {
+            "points": 161,
+            "binding_energy_range_eV": [
+              480.8893,
+              500.8893
+            ],
+            "energy_step_eV": 0.125,
+            "pass_energy_eV": 69.0
+          }
+        },
+        "target": {
+          "file": "sn3d_target.csv",
+          "acquisition": {
+            "points": 161,
+            "binding_energy_range_eV": [
+              481.2206,
+              501.2206
+            ],
+            "energy_step_eV": 0.125,
+            "pass_energy_eV": 69.0
+          }
+        }
+      }
+    },
+    {
+      "key": "s2p",
+      "label": "S 2p",
+      "spectra": {
+        "control": {
+          "file": "s2p_control.csv",
+          "acquisition": {
+            "points": 201,
+            "binding_energy_range_eV": [
+              155.8893,
+              175.8893
+            ],
+            "energy_step_eV": 0.1,
+            "pass_energy_eV": 224.0
+          }
+        },
+        "target": {
+          "file": "s2p_target.csv",
+          "acquisition": {
+            "points": 201,
+            "binding_energy_range_eV": [
+              156.2206,
+              176.2206
+            ],
+            "energy_step_eV": 0.1,
+            "pass_energy_eV": 224.0
+          }
+        }
+      }
+    },
+    {
+      "key": "o1s",
+      "label": "O 1s",
+      "spectra": {
+        "control": {
+          "file": "o1s_control.csv",
+          "acquisition": {
+            "points": 121,
+            "binding_energy_range_eV": [
+              525.8893,
+              540.8893
+            ],
+            "energy_step_eV": 0.125,
+            "pass_energy_eV": 69.0
+          }
+        },
+        "target": {
+          "file": "o1s_target.csv",
+          "acquisition": {
+            "points": 121,
+            "binding_energy_range_eV": [
+              526.2206,
+              541.2206
+            ],
+            "energy_step_eV": 0.125,
+            "pass_energy_eV": 69.0
+          }
+        }
+      }
+    },
+    {
+      "key": "p2s",
+      "label": "P 2s",
+      "spectra": {
+        "control": {
+          "file": "p2s_control.csv",
+          "acquisition": {
+            "points": 241,
+            "binding_energy_range_eV": [
+              175.8893,
+              199.8893
+            ],
+            "energy_step_eV": 0.1,
+            "pass_energy_eV": 224.0
+          }
+        },
+        "target": {
+          "file": "p2s_target.csv",
+          "acquisition": {
+            "points": 241,
+            "binding_energy_range_eV": [
+              176.2206,
+              200.2206
+            ],
+            "energy_step_eV": 0.1,
+            "pass_energy_eV": 224.0
+          }
+        }
+      }
+    },
+    {
+      "key": "p2p",
+      "label": "P 2p",
+      "spectra": {
+        "control": {
+          "file": "p2p_control.csv",
+          "acquisition": {
+            "points": 301,
+            "binding_energy_range_eV": [
+              120.8893,
+              150.8893
+            ],
+            "energy_step_eV": 0.1,
+            "pass_energy_eV": 224.0
+          }
+        },
+        "target": {
+          "file": "p2p_target.csv",
+          "acquisition": {
+            "points": 301,
+            "binding_energy_range_eV": [
+              121.2206,
+              151.2206
+            ],
+            "energy_step_eV": 0.1,
+            "pass_energy_eV": 224.0
+          }
+        }
+      }
+    },
+    {
+      "key": "c1s",
+      "label": "C 1s",
+      "spectra": {
+        "control": {
+          "file": "c1s_control.csv",
+          "acquisition": {
+            "points": 161,
+            "binding_energy_range_eV": [
+              278.8893,
+              298.8893
+            ],
+            "energy_step_eV": 0.125,
+            "pass_energy_eV": 69.0
+          }
+        },
+        "target": {
+          "file": "c1s_target.csv",
+          "acquisition": {
+            "points": 161,
+            "binding_energy_range_eV": [
+              279.2206,
+              299.2206
+            ],
+            "energy_step_eV": 0.125,
+            "pass_energy_eV": 69.0
+          }
+        }
+      }
+    }
+  ],
+  "surveys": {
+    "control": {
+      "file": "survey_control.csv",
+      "acquisition": {
+        "points": 1376,
+        "binding_energy_range_eV": [
+          0.0,
+          1100.0
+        ],
+        "energy_step_eV": 0.8,
+        "pass_energy_eV": 224.0
+      }
+    },
+    "target": {
+      "file": "survey_target.csv",
+      "acquisition": {
+        "points": 1376,
+        "binding_energy_range_eV": [
+          0.0,
+          1100.0
+        ],
+        "energy_step_eV": 0.8,
+        "pass_energy_eV": 224.0
+      }
+    }
+  },
+  "historical_fits": [
+    {
+      "fit_id": "o1s_control",
+      "role": "control",
+      "region": "O 1s",
+      "notes": "对照样品的历史双组分拟合，各组分沿用导出中的峰编号。",
+      "comparison_basis": "agent_experimental_export",
+      "alignment": {
+        "fit_axis_minus_comparison_axis_eV": 0.0,
+        "max_abs_intensity_error": 0.0437,
+        "matched_points": 121
+      },
+      "component_columns": [
+        "peak_1_plus_background",
+        "peak_2_plus_background"
+      ],
+      "file": "fits/o1s_control.csv"
+    },
+    {
+      "fit_id": "o1s_target",
+      "role": "target",
+      "region": "O 1s",
+      "notes": "目标样品的历史三组分拟合，各组分沿用导出中的峰编号。",
+      "comparison_basis": "agent_experimental_export",
+      "alignment": {
+        "fit_axis_minus_comparison_axis_eV": 0.0,
+        "max_abs_intensity_error": 0.0437,
+        "matched_points": 121
+      },
+      "component_columns": [
+        "peak_1_plus_background",
+        "peak_2_plus_background",
+        "peak_3_plus_background"
+      ],
+      "file": "fits/o1s_target.csv"
+    },
+    {
+      "fit_id": "o1s_target_alternate",
+      "role": "target",
+      "region": "O 1s",
+      "notes": "同一目标样品的替代双组分拟合，使用裁剪能区及相对输入轴 −0.08 eV 的能量偏移。",
+      "comparison_basis": "agent_experimental_export",
+      "alignment": {
+        "fit_axis_minus_comparison_axis_eV": -0.08,
+        "max_abs_intensity_error": 0.0437,
+        "matched_points": 74
+      },
+      "component_columns": [
+        "peak_1_plus_background",
+        "peak_2_plus_background"
+      ],
+      "file": "fits/o1s_target_alternate.csv"
+    },
+    {
+      "fit_id": "s2p_control_smoothed",
+      "role": "control",
+      "region": "S 2p",
+      "notes": "该方案拟合的是历史平滑曲线。首轮及按需发放的输入仍使用实测导出。",
+      "comparison_basis": "historical_smoothed_trace",
+      "alignment": {
+        "fit_axis_minus_comparison_axis_eV": 0.0,
+        "max_abs_intensity_error": 0.0062,
+        "matched_points": 201
+      },
+      "component_columns": [
+        "peak_1_plus_background"
+      ],
+      "file": "fits/s2p_control_smoothed.csv"
+    },
+    {
+      "fit_id": "s2p_target",
+      "role": "target",
+      "region": "S 2p",
+      "notes": "目标样品的历史双组分拟合，保留导出中的未拟合边缘。",
+      "comparison_basis": "agent_experimental_export",
+      "alignment": {
+        "fit_axis_minus_comparison_axis_eV": 0.0,
+        "max_abs_intensity_error": 0.0,
+        "matched_points": 201
+      },
+      "component_columns": [
+        "peak_1_plus_background",
+        "peak_2_plus_background"
+      ],
+      "file": "fits/s2p_target.csv"
+    },
+    {
+      "fit_id": "p2p_target",
+      "role": "target",
+      "region": "P 2p",
+      "notes": "只找到目标样品的历史拟合，拟合能量轴相对输入轴额外偏移 −0.046 eV。",
+      "comparison_basis": "agent_experimental_export",
+      "alignment": {
+        "fit_axis_minus_comparison_axis_eV": -0.046,
+        "max_abs_intensity_error": 0.0,
+        "matched_points": 301
+      },
+      "component_columns": [
+        "peak_1_plus_background",
+        "peak_2_plus_background"
+      ],
+      "file": "fits/p2p_target.csv"
+    }
+  ],
+  "split_group": "wzr-1-sno2-interface",
+  "source_note": "用户提供实验导出；历史拟合未经独立化学归属验证。",
+  "primary_region": "sn3d"
+}

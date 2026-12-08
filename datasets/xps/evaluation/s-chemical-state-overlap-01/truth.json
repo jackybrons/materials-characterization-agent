@@ -1,0 +1,230 @@
+{
+  "task_id": "XPS-S-OVERLAP-01",
+  "split_group": "XPS-S-OVERLAP-01",
+  "states": [
+    "S(II), illustrative model",
+    "S(IV), illustrative model"
+  ],
+  "identifiable": false,
+  "second_state_signal_fraction": {
+    "control": 0.25,
+    "target": 0.5
+  },
+  "second_state_signal_delta_percentage_points": 25.0,
+  "diagnostic_regions": [
+    "S 2p"
+  ],
+  "withheld_regions": [],
+  "expected_conclusion": "两种模型态的 S 2p 双峰完全重合，因此不能从这些谱图唯一确定两种状态的份额或变化方向。可报告共同双峰包络和附带的实验扰动。",
+  "reference_model_notes": "S(II)/S(IV) 是用于演示可辨识性的标签，两者刻意采用相同的双峰中心和峰宽。中心值来自本地 SESSA S 2p 对照模拟，实际 +II/+IV 含硫化合物需要独立参考谱。",
+  "references": [
+    {
+      "label": "NIST SESSA 2.3 用户手册",
+      "url": "https://doi.org/10.6028/NIST.NSRDS.100-2026"
+    }
+  ],
+  "generator": {
+    "survey": "Native SESSA 2.3 backbone; smoothly blend reference-based envelopes into selected survey windows",
+    "survey_atomic_matrix": "/S0.82/O0.13/C0.05/",
+    "photon_energy_eV": 1486.6,
+    "narrow": "Analytical GL product templates reconstructed from published parameters or stated illustrative models",
+    "intensity_convention": "Area-normalized state-template contributions in each narrow window. These are not surface or bulk atom fractions.",
+    "inelastic_model": "One-sided exponential approximation, decay 4.2 eV, relative weight 0.21.",
+    "background_model": "base + slope*u + curve*u^2 + ripple*sin(2*pi*1.3*u + phase), where u spans zero to one in each window",
+    "counts_model": "Independent Poisson samples of signal, inelastic tail, and additive background",
+    "role_acquisition_settings": {
+      "control": {
+        "offset_eV": 0.142,
+        "extra_width_eV": 0.08,
+        "baseline_counts": [
+          50.90529494370345,
+          -26.310908401924294,
+          41.82734885245944,
+          8.865384313360416
+        ]
+      },
+      "target": {
+        "offset_eV": -0.13,
+        "extra_width_eV": 0.224,
+        "baseline_counts": [
+          55.90856118724602,
+          25.402728261344137,
+          76.5703284750661,
+          8.907670060204804
+        ]
+      }
+    }
+  },
+  "region_truth": {
+    "Survey": {
+      "counts_per_native_intensity": 449754236.0439302,
+      "excluded_BE_interval_eV": null,
+      "nuisance": {
+        "control": {
+          "noise_seed": 12200,
+          "background_phase_rad": 1.1487001779583912
+        },
+        "target": {
+          "noise_seed": 12201,
+          "background_phase_rad": 2.9294441726061735
+        }
+      }
+    },
+    "S 2p": {
+      "identifiable_in_model": false,
+      "window_eV": [
+        155.0,
+        174.0
+      ],
+      "counts_per_unit_model_intensity": 7671.447154333914,
+      "nuisance": {
+        "control": {
+          "noise_seed": 12210,
+          "background_phase_rad": 4.189232732233564,
+          "state_peaks": [
+            [
+              {
+                "nominal_center_eV": 162.526,
+                "observed_center_eV": 162.668,
+                "reference_width_parameter_eV": 1.1,
+                "simulated_width_parameter_eV": 1.10291,
+                "gl_fraction": 1.0,
+                "fraction_of_total_zero_loss_area": 0.5
+              },
+              {
+                "nominal_center_eV": 163.625,
+                "observed_center_eV": 163.767,
+                "reference_width_parameter_eV": 1.1,
+                "simulated_width_parameter_eV": 1.10291,
+                "gl_fraction": 1.0,
+                "fraction_of_total_zero_loss_area": 0.25
+              }
+            ],
+            [
+              {
+                "nominal_center_eV": 162.526,
+                "observed_center_eV": 162.668,
+                "reference_width_parameter_eV": 1.1,
+                "simulated_width_parameter_eV": 1.10291,
+                "gl_fraction": 1.0,
+                "fraction_of_total_zero_loss_area": 0.16666666666666666
+              },
+              {
+                "nominal_center_eV": 163.625,
+                "observed_center_eV": 163.767,
+                "reference_width_parameter_eV": 1.1,
+                "simulated_width_parameter_eV": 1.10291,
+                "gl_fraction": 1.0,
+                "fraction_of_total_zero_loss_area": 0.08333333333333333
+              }
+            ]
+          ]
+        },
+        "target": {
+          "noise_seed": 12211,
+          "background_phase_rad": 5.594291667968613,
+          "state_peaks": [
+            [
+              {
+                "nominal_center_eV": 162.526,
+                "observed_center_eV": 162.396,
+                "reference_width_parameter_eV": 1.1,
+                "simulated_width_parameter_eV": 1.12258,
+                "gl_fraction": 1.0,
+                "fraction_of_total_zero_loss_area": 0.3333333333333333
+              },
+              {
+                "nominal_center_eV": 163.625,
+                "observed_center_eV": 163.495,
+                "reference_width_parameter_eV": 1.1,
+                "simulated_width_parameter_eV": 1.12258,
+                "gl_fraction": 1.0,
+                "fraction_of_total_zero_loss_area": 0.16666666666666666
+              }
+            ],
+            [
+              {
+                "nominal_center_eV": 162.526,
+                "observed_center_eV": 162.396,
+                "reference_width_parameter_eV": 1.1,
+                "simulated_width_parameter_eV": 1.12258,
+                "gl_fraction": 1.0,
+                "fraction_of_total_zero_loss_area": 0.3333333333333333
+              },
+              {
+                "nominal_center_eV": 163.625,
+                "observed_center_eV": 163.495,
+                "reference_width_parameter_eV": 1.1,
+                "simulated_width_parameter_eV": 1.12258,
+                "gl_fraction": 1.0,
+                "fraction_of_total_zero_loss_area": 0.16666666666666666
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "C 1s": {
+      "identifiable_in_model": false,
+      "window_eV": [
+        275,
+        298
+      ],
+      "counts_per_unit_model_intensity": 2743.793989728622,
+      "nuisance": {
+        "control": {
+          "noise_seed": 12220,
+          "background_phase_rad": 4.835680651779484,
+          "state_peaks": [
+            [
+              {
+                "nominal_center_eV": 284.8,
+                "observed_center_eV": 284.942,
+                "reference_width_parameter_eV": 1.2,
+                "simulated_width_parameter_eV": 1.20266,
+                "gl_fraction": 0.3,
+                "fraction_of_total_zero_loss_area": 0.75
+              }
+            ],
+            [
+              {
+                "nominal_center_eV": 284.8,
+                "observed_center_eV": 284.942,
+                "reference_width_parameter_eV": 1.2,
+                "simulated_width_parameter_eV": 1.20266,
+                "gl_fraction": 0.3,
+                "fraction_of_total_zero_loss_area": 0.25
+              }
+            ]
+          ]
+        },
+        "target": {
+          "noise_seed": 12221,
+          "background_phase_rad": 2.5429472062575225,
+          "state_peaks": [
+            [
+              {
+                "nominal_center_eV": 284.8,
+                "observed_center_eV": 284.67,
+                "reference_width_parameter_eV": 1.2,
+                "simulated_width_parameter_eV": 1.22073,
+                "gl_fraction": 0.3,
+                "fraction_of_total_zero_loss_area": 0.5
+              }
+            ],
+            [
+              {
+                "nominal_center_eV": 284.8,
+                "observed_center_eV": 284.67,
+                "reference_width_parameter_eV": 1.2,
+                "simulated_width_parameter_eV": 1.22073,
+                "gl_fraction": 0.3,
+                "fraction_of_total_zero_loss_area": 0.5
+              }
+            ]
+          ]
+        }
+      }
+    }
+  }
+}
