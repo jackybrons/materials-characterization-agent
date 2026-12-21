@@ -21,6 +21,11 @@ from .xps.search import search_models, BudgetExhausted
 ROOT = Path(__file__).resolve().parents[1]
 MODELS = json.loads((ROOT/'datasets/xps/reference-models.json').read_text(encoding='utf-8'))
 REGIONS = {
+    'au4f': {'label':'Au 4f', 'split':3.67, 'ratio':.75, 'centers':[84], 'bounds':[81,87]},
+    'ru3p': {'label':'Ru 3p₃/₂', 'split':0, 'ratio':0, 'centers':[461,463], 'bounds':[455,470]},
+    'co2p': {'label':'Co 2p 与卫星', 'split':0, 'ratio':0, 'centers':[780,786,796], 'bounds':[775,810]},
+    'zn2p': {'label':'Zn 2p₃/₂', 'split':0, 'ratio':0, 'centers':[1021.5,1023], 'bounds':[1017,1028]},
+    'znlmm': {'label':'Zn LMM', 'split':0, 'ratio':0, 'centers':[494.5,498], 'bounds':[488,507]},
     'pb4f': {'label': 'Pb 4f', 'split': 4.86, 'ratio': .75, 'centers': [136.8, 138.4, 139.3], 'bounds': [135, 141]},
     'si2p': {'label': 'Si 2p', 'split': .60, 'ratio': .5, 'centers': [99.23, 103.03], 'bounds': [97, 105]},
     'sn3d': {'label': 'Sn 3d', 'split': 8.41, 'ratio': 2/3, 'centers': [486.6, 487.5], 'bounds': [483, 490]},
@@ -157,7 +162,15 @@ def _solve_one(data, key, background, shape, count, hints, reference=None, subse
             baseline = np.full_like(x, p[start]) if bcount == 1 else p[start]+(p[start+1]-p[start])*coord
             return components, baseline
         seeds = [[height/count]*count+list(centers)+[w]*count+bounded_background
-                 for w in [max(width_min+.01, min(1, width_max-.01)), max(width_min+.01, min(1.8, width_max-.01))]]
+                 for w in hints.get('width_starts', [max(width_min+.01, min(1, width_max-.01)),
+                                                     max(width_min+.01, min(1.8, width_max-.01))])]
+        proposed = hints.get('initial_centers') or []
+        if proposed and len(proposed) <= count:
+            if any(not center_lo < v < center_hi for v in proposed):
+                raise ValueError('初始峰位超出当前谱区或拟合窗口')
+            extra = sorted(centers, key=lambda c: min(abs(c-v) for v in proposed), reverse=True)
+            trial = sorted(proposed + extra[:count-len(proposed)])
+            seeds += [seed[:count]+trial+seed[2*count:] for seed in seeds]
     lower, upper = np.asarray(lo, float), np.asarray(hi, float)
     best = None
     attempts = []
@@ -235,6 +248,9 @@ def fit_region(region, spectra, hints):
     if hints.get('fwhm_min', .45) >= hints.get('fwhm_max', 3.5): raise ValueError('峰宽下限必须小于上限')
     if hints.get('reference_width_min', .75) >= hints.get('reference_width_max', 1.8): raise ValueError('参考宽度倍率下限必须小于上限')
     reference = MODELS.get(region.get('reference_model')) if hints.get('model', 'auto') != 'generic' else None
+    if hints.get('initial_centers'):
+        if reference or hints.get('centers') or any(hints.get('centers_by_role', {}).values()):
+            raise ValueError('文献初值需使用通用峰组，并清空已限定的峰位')
     if (hints.get('centers') or any(hints.get('centers_by_role', {}).values())) and reference:
         raise ValueError('自定义峰位请先选择通用峰组模型；参考包络使用共同能量偏移')
     if hints.get('centers') and hints.get('component_count') and len(hints['centers']) != hints['component_count']:
@@ -253,6 +269,8 @@ def fit_region(region, spectra, hints):
                    [len(role_centers[role])] if role_centers[role] else counts for role in prepared}
     if reference and any(c > len(reference['states']) for cs in role_counts.values() for c in cs): raise ValueError('组分数超过所选参考模型的环境数量')
     for role, centers in role_centers.items():
+        if len(hints.get('initial_centers', [])) > max(role_counts[role]):
+            raise ValueError(f'{role} 的初始峰位数量超过可搜索的峰组数')
         if centers and any(c != len(centers) for c in role_counts[role]): raise ValueError('自定义峰位数量需要与该样品的组分数一致')
     backgrounds = [hints['background']] if hints.get('background', 'auto') != 'auto' else ['Linear', 'Shirley', 'Constant']
     shapes = [hints['shape']] if hints.get('shape', 'auto') != 'auto' else [reference['shape']] if reference else ['Pseudo-Voigt', 'Gaussian']
@@ -330,6 +348,34 @@ def fit_region(region, spectra, hints):
                     fit['plot']['components'] = [np.sum(fit['plot']['components'], axis=0).tolist()]
     best = candidate_models[0]
     warnings = []
+    oxygen_checks = {}
+    if key == 'o1s' and not reference:
+        # Compare on the same grid, background and shape, including independent references.
+        for role, choices in options.items():
+            pair = [memo.get((best['background'], best['shape'], role, choices.index((n, None))))
+                    if (n, None) in choices else None for n in (2, 3)]
+            if not all(f and f['plot'] and f['metrics']['converged'] for f in pair):
+                continue
+            x = np.asarray(pair[0]['plot']['x'])
+            width = min(len(x), max(3, round(1 / np.median(np.diff(x)))))
+            residuals = [np.asarray(f['plot']['residual']) for f in pair]
+            bias = abs(np.convolve(residuals[0], np.ones(width), 'valid'))
+            lo, hi = REGIONS[key]['bounds']
+            inside = (x[:len(bias)] >= lo) & (x[width-1:] <= hi)
+            if not inside.any():
+                continue
+            edge = int(np.argmax(bias))
+            if not inside[edge]:
+                warnings.append(f'{role} · 双组分最大连续偏差位于 {x[edge]:.2f}–{x[edge+width-1]:.2f} eV，超出 O 1s 峰位范围，先复核背景端点与窗口。')
+            start = int(np.argmax(np.where(inside,bias,-1)))
+            interval = [float(x[start]), float(x[start+width-1])]
+            errors = [float(np.sqrt(np.mean(r[start:start+width]**2))) for r in residuals]
+            oxygen_checks[role] = {'window_eV':interval, 'local_rmse':errors,
+                'background':best['background'], 'shape':best['shape'],
+                'models':[{'groups':f['groups'], 'aicc':f['metrics']['aicc'], 'eligibility':f['eligibility']} for f in pair]}
+            warnings.append(f"{role} · {best['background']} / {best['shape']}，O 1s 峰区内双组分连续偏差最大区间 "
+                            f"{interval[0]:.2f}–{interval[1]:.2f} eV，双 / 三组分局部 RMSE "
+                            f"{errors[0]:.3g} / {errors[1]:.3g}。需结合峰宽、背景和独立证据判断。")
     if identifiable is False: warnings.append('参考环境的谱形完全重叠，当前数据不能唯一确定各环境比例；不输出环境比例或变化方向。')
     if reference is None: warnings.append('通用峰组只描述谱形；峰位和面积本身不构成化学态归属的证明。')
     settings = [region['spectra'][r].get('acquisition', {}) for r in ['control', 'target'] if r in region['spectra']]
@@ -356,7 +402,7 @@ def fit_region(region, spectra, hints):
         recommendations.append('残差存在连续结构，建议检查背景、卫星峰或参考峰形，而非仅增加组分。')
     if not recommendations: recommendations.append('检查参考方式与残差；可限定背景模型，比较结论是否保持。')
     return {'region': key, 'region_label': region['label'], 'reference_model': region.get('reference_model') if reference else None,
-        'reference_source': reference.get('source') if reference else None, 'identifiable': identifiable,
+        'oxygen_checks':oxygen_checks, 'reference_source': reference.get('source') if reference else None, 'identifiable': identifiable,
         'evaluated_models': len(candidate_models), 'candidates': candidate_models,
         'recommended_id': recommended['id'] if recommended else None, 'alternative_ids': alternative_ids,
         'computation_status': 'completed' if recommended and search_statistics['uncomputed']==0 else 'partial',

@@ -44,16 +44,81 @@ function showAssistant(record){
     if(record.region)$('#expert-rule-region').value=record.region;
   }
 }
+let literatureData;
+function renderLiterature(){
+  const key=$('#literature-region').value;
+  const {rules,values,sources,usage}=literatureData;
+  const link=id=>`<a target="_blank" rel="noopener" href="${esc(sources[id].url)}" title="${esc(sources[id].location)}">${esc(sources[id].title)}</a>`;
+  const items=rules.filter(r=>r.regions.includes(key)||r.regions.includes('*'));
+  const refs=values.filter(v=>v.region===key);
+  $('#literature-content').innerHTML=`<p class="muted">${esc(usage)}</p>
+    <strong>复核建议 · ${items.length} 条（含通用规则）</strong>
+    ${items.map(r=>`<p><b>${esc(r.stage)} · ${esc(r.when)}</b><br>${esc(r.action)}<br>${r.sources.map(link).join(' · ')}</p>`).join('')}
+    ${refs.length?'<strong>参考值 · '+refs.length+' 条</strong>':''}
+    ${refs.map(v=>`<p>${esc(v.quantity)} · <b>${v.eV} eV</b> · ${esc(v.scope)}<br>${v.reference?'能量参考 '+esc(v.reference)+' · ':''}${link(v.source)}</p>`).join('')}`;
+}
+const searchResults=$('#search-results');
+$('#literature-region').onchange=()=>{searchResults.replaceChildren();renderLiterature();};
+$('#search-material').oninput=()=>searchResults.replaceChildren();
+function showDiscovery(result,extract){
+  const {sources,drafts,warnings,region}=result;
+  const link=s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`;
+  const labels={center:'初始主峰位',fwhm:'半高宽参考',split:'分裂间距参考',rule:'判断规则'};
+  const reasons=d=>[d.action,d.value===null?'':labels[d.quantity]+' '+d.value+' eV',
+    '能量参考 '+d.reference,'原文 “'+d.quote+'”'].filter(Boolean).join('\n');
+  searchResults.innerHTML=`<p><b>${esc(result.query)}</b> · ${sources.length} 份资料
+    ${extract?' · '+drafts.length+' 条候选':''}</p>
+    ${warnings.map(w=>`<p>${esc(w)}</p>`).join('')}
+    ${drafts.length?'<p>请核对归属和能量校准。只有主峰位会作为额外初值，其他参数仅供参考。填入草稿会替换下方未保存的编辑。</p>':''}
+    ${drafts.map((d,i)=>`<article><b>${esc(d.title)}</b> · ${esc(d.applicability)}
+      <p>${esc(reasons(d))}</p>${link(sources[d.source])}
+      <button type="button" data-draft="${i}">填入规则草稿</button></article>`).join('')}
+    ${sources.map(s=>`<details><summary>${esc(s.kind)} · ${esc(s.title)}</summary><p>${esc(s.text)}</p>${link(s)}</details>`).join('')}`;
+  for(const button of searchResults.querySelectorAll('[data-draft]'))button.onclick=()=>{
+    const d=drafts[button.dataset.draft],s=sources[d.source];
+    $('#expert-rule-select').value='';
+    $('#expert-rule-title').value=d.title;
+    $('#expert-rule-region').value=region;
+    $('#expert-rule-scope').value=d.applicability;
+    $('#expert-rule-source').value=s.title+' '+s.url;
+    $('#expert-rule-reason').value=reasons(d);
+    $('#assistant-constraints').value=JSON.stringify(d.constraints,null,2);
+    $('#expert-rule-title').focus();
+    assistantMessage('草稿待核对，尚未保存或应用。');
+  };
+}
+async function discoverLiterature(extract){
+  const material=$('#search-material').value.trim(),region=$('#literature-region').value;
+  if(!material){searchResults.textContent='请先输入材料或化学态。';return;}
+  const headers={'Content-Type':'application/json'};
+  const key=$('#deepseek-key').value.trim();
+  if(extract && key)headers['X-Deepseek-Key']=key;
+  const controls=['#search-papers','#extract-papers','#search-material','#literature-region'].map(id=>$(id));
+  controls.forEach(el=>el.disabled=true);
+  searchResults.textContent=extract?'正在检索并提取，可能需要几分钟…':'正在检索…';
+  try{
+    const result=await api('/api/xps/literature/search',{method:'POST',headers,body:JSON.stringify({material,region,extract})});
+    if(region===$('#literature-region').value)showDiscovery(result,extract);
+    else searchResults.replaceChildren();
+  }catch(error){searchResults.textContent=error.message;}
+  finally{controls.forEach(el=>el.disabled=false);}
+}
+$('#search-papers').onclick=()=>discoverLiterature(false);
+$('#extract-papers').onclick=()=>discoverLiterature(true);
 window.loadResearchAssistant=async()=>{
   const id=study.id;
-  const [config,rules,records]=await Promise.all([api('/api/xps/assistant/status'),api('/api/xps/expert-rules'),api(`/api/xps/studies/${id}/assistant`)]);
+  const [config,rules,records,library]=await Promise.all([api('/api/xps/assistant/status'),api('/api/xps/expert-rules'),api(`/api/xps/studies/${id}/assistant`),literatureData || api('/api/xps/literature')]);
   if(study.id!==id)return;
   $('#task-brief').value=JSON.stringify(study.task_brief || {task_id:study.case_id || study.id,measurement_type:'XPS',scenario:study.scenario || '',question:study.question || '',measurement_notes:study.notes || [],initial_files:{},on_demand:'',submission:[]},null,2);
   syncBriefFields();
-  $('#deepseek-status').textContent=`${config.model} · high · ${config.configured?'服务端密钥已配置':'输入密钥后可调用；未配置时仍可使用本地数值分峰'}`;
+  $('#deepseek-status').textContent=`${config.model} · ${config.reasoning_effort} · ${config.configured?'服务端密钥已配置':'输入密钥后可调用；未配置时仍可使用本地数值分峰'}`;
   expertRules=rules;assistantRecords=records;
   $('#expert-rule-region').innerHTML=Object.entries(catalogData.regions).map(([k,v])=>`<option value="${k}">${esc(v.label)}</option>`).join('');
   $('#expert-rule-region').value=regionKey || Object.keys(catalogData.regions)[0];
+  literatureData=library;
+  $('#literature-region').innerHTML=$('#expert-rule-region').innerHTML;
+  $('#literature-region').value=$('#expert-rule-region').value;
+  renderLiterature();
   $('#expert-rule-select').innerHTML='<option value="">新建规则</option>'+rules.map(r=>`<option value="${r.id}">${esc(r.title)} · ${esc(r.region)} · v${r.revision}</option>`).join('');
   $('#assistant-history').innerHTML='<option value="">请选择报告</option>'+records.map(r=>`<option value="${r.id}">${esc(r.region || '整组')} · ${esc(new Date(r.at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}))}</option>`).join('');
   shownAssistant=null;$('#assistant-report').textContent='';$('#assistant-report-meta').textContent='';$('#assistant-export').hidden=true;
@@ -105,7 +170,7 @@ async function askDeepSeek(whole, options={}){
   const id=study.id,key=regionKey,run=activeRun?.id;
   $('#ask-current').disabled=true;$('#ask-study').disabled=true;
   $('#export-md').disabled=true;
-  assistantMessage('DeepSeek 正在以 high 推理分析实际数据与专家意见，可能需要数分钟…');
+  assistantMessage('DeepSeek 正在以 max 推理分析实际数据与专家意见，可能需要数分钟…');
   try{
     const headers={'Content-Type':'application/json'};if($('#deepseek-key').value)headers['X-Deepseek-Key']=$('#deepseek-key').value.trim();
     const record=await api(`/api/xps/studies/${id}/assistant`,{method:'POST',headers,body:JSON.stringify({region:whole?null:key,run_id:whole?null:run,candidate_id:whole?null:currentCandidate()?.id,workflow_id:options.workflowId || null,instruction:$('#assistant-instruction').value})});

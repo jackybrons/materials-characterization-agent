@@ -26,6 +26,14 @@ window.renderAnswerEvaluation=async()=>{
     if(area.dataset.selection!==key)return;
     if(result.status==='unavailable'){area.innerHTML=`<p class="muted">${esc(result.message)}</p>`;return;}
     let html=`<p class="answer-source">${result.answer_type==='manual'?'实验人工答案':'模拟标准答案'} · ${esc(result.source)}</p>`;
+    if(result.answer_type==='practice'){
+      const t=result.target;
+      area.innerHTML=html+`<p>${esc(result.message)}</p><details><summary>查看题级参考结论及判断逻辑</summary>
+        <p>${esc(t.metric)} · ${esc(t.outcome)} · ${esc(t.basis)}</p>
+        ${t.delta==null?'<p>无可直接比较的差值</p>':`<p>对照 ${number(t.control,3)} → 处理 ${number(t.target,3)}，差值 ${number(t.delta,3)} ${esc(t.unit)}</p>`}
+        <div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(result.rationale)}</div></details>`;
+      return;
+    }
     if(result.answer_type==='simulated'){
       const same=result.expected_identifiable===result.system_identifiable;
       html+=`<p class="answer-verdict">可辨识性判断：${same?'与答案一致':'与答案不一致'}</p><p>答案：${result.expected_identifiable?'可区分组分':'组分不可区分'} · 系统：${result.system_identifiable===true?'可区分组分':result.system_identifiable===false?'组分不可区分':'未作判断'}</p>`;

@@ -42,7 +42,7 @@ function request(method,url,body,headers={}) {
     await page.locator('#bundle-target-composition').fill('SnO2 + CB-1');
     await page.locator('#bundle-treatment').fill('CB-1 modification');
     await page.locator('#bundle-submit').click();
-    await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('自动流程结束'),{timeout:180000});
+    await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('自动流程结束'),null,{timeout:180000});
     assert.equal(await page.locator('#study-title').innerText(),'Whole-study browser acceptance');
     assert.equal(await page.locator('#region-tabs button').count(),6);
     assert((await page.locator('#plan-count').innerText()).includes('2 全谱'));

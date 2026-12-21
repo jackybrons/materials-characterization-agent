@@ -15,6 +15,18 @@ def fitting_section(packet):
     lines = ['# XPS 分析报告', '', f'任务：{brief["task_id"]}',
              f'测量类型：{brief["measurement_type"]}', '', '## 一、分峰分析结果', '',
              '本节由程序根据本次报告关联的分析轮次直接生成。', '']
+    practice = packet.get('plan',{}).get('practice')
+    if practice:
+        lines += ['### 全谱筛查与取谱依据', '', practice['reason'], '申请谱区 ' + '、'.join(practice['requested']),
+                  '未取得 ' + ('、'.join(practice.get('unavailable',[])) or '无' if practice['collected'] else '尚未取谱'),
+                  *practice.get('blocked',[]), *practice.get('cross_checks',[]), '',
+                  '两端各 10% 采样点拟合线性背景。信噪比为净峰高除以端点残差标准差，净积分按原始强度 × eV 计算，仅用于筛查。', '',
+                  '|谱区|样品|窗口 / eV|净峰顶 / eV|信噪比|净积分|','|---|---|---|---|---|---|']
+        for name,roles in practice.get('observations',{}).items():
+            for role,item in roles.items():
+                for m in item.get('segments',[item]):
+                    lines.append(f"|{name}|{role}|{m['window_eV']}|{numeric(m['maximum_eV'])}|{numeric(m['snr'])}|{numeric(m['net_area'])}|")
+        lines.append('')
     if not packet['runs']:
         lines += ['尚无已完成的窄谱分峰结果；当前报告仅能讨论已提供资料和证据缺口。', '']
     statuses = {'eligible': '拟合检查通过', 'review_required': '待复核', 'failed': '拟合失败'}
@@ -65,6 +77,7 @@ def fitting_section(packet):
                   f'- FWHM 约束：{numeric(hints.get("fwhm_min"))} 至 {numeric(hints.get("fwhm_max"))} eV；'
                   f'参考宽度倍率：{numeric(hints.get("reference_width_min"))} 至 {numeric(hints.get("reference_width_max"))}。',
                   f'- 用户指定峰位：{cell(hints.get("centers") or "未指定")}；分样品峰位：{cell(hints.get("centers_by_role") or "未指定")}。',
+                  f'- 额外初始峰位（eV，不限制峰位）：{cell(hints.get("initial_centers") or "未指定")}。',
                   f'- 本轮调整依据：{hints.get("note") or "自动分析，无额外调整依据"}。']
         warnings = list(dict.fromkeys([*selected.get('reasons', []), *result.get('warnings', []),
                        *[f'{packet["labels"].get(role, role)}：{w}'

@@ -1,0 +1,27 @@
+{
+  "case_id": "wzr-1-sno2-interface",
+  "source": "tools/build_xps_expert_example.py#一、案例事实",
+  "use": "offline_expert_review_only",
+  "region": "o1s",
+  "acquisition": {"pass_energy_eV": 69, "energy_step_eV": 0.125, "points_per_spectrum": 121},
+  "samples": {"control": "#2 SnO₂", "target": "#6 CB-1 修饰 SnO₂"},
+  "historical_models": [
+    {"role": "control", "id": "o1s_control", "components": 2, "window_eV": [525.8893, 540.8893]},
+    {"role": "target", "id": "o1s_target", "components": 3, "window_eV": [526.2206, 541.2206]},
+    {"role": "target", "id": "o1s_target_alternate", "components": 2, "window_eV": [527.6406, 535.2656], "fit_axis_minus_input_eV": -0.08}
+  ],
+  "review_rule_ids": ["o1s-align", "o1s-shoulder", "o1s-label"],
+  "question": "两版目标模型是否都可接受？统一比较条件后，哪些证据支持保留或排除第三个组分？",
+  "expert_review": {
+    "reviewer": null,
+    "energy_reference": null,
+    "common_window_eV": null,
+    "residual_interval_eV": null,
+    "background_and_shape": null,
+    "accepted_component_counts": null,
+    "assignment_evidence": null,
+    "reason": null,
+    "applies_to": null,
+    "exceptions": null
+  }
+}

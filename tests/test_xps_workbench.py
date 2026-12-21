@@ -1,21 +1,18 @@
-"""End-to-end numerical checks for real tasks, expert steering and image input.
+"""End-to-end numerical checks for real tasks, expert steering.
 
 These checks detect data/fit mixups, constraints that only change the screen,
-invented fractions for identical templates, and incorrect image axis mapping.
+invented fractions for identical templates.
 The simulated reference families are development regressions, not held-out tests.
 """
-import io
 import json
 from pathlib import Path
 
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
-from PIL import Image, ImageDraw
 
 from tests.report_fixtures import llm_report
 from app import main, xps_api
-from app.xps_digitize import digitize
 from app.xps_fitting import parse_spectrum
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,7 +21,6 @@ ROOT = Path(__file__).resolve().parents[1]
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(xps_api, 'DB', tmp_path/'xps.sqlite3')
-    monkeypatch.setattr(xps_api, 'IMAGE_DIR', tmp_path/'images')
     return TestClient(main.app)
 
 
@@ -205,52 +201,6 @@ def test_reference_alignment_blank_windows_and_spectrum_identity(client):
     study = client.get(f'/api/xps/studies/{identifier}').json()
     assert len(study['curves']['o1s']['control']['x']) == 121
     assert len(study['curves']['s2p']['target']['x']) == 201
-
-
-def plotted_trace_fixture(format='PNG'):
-    # A known analytic trace tests coordinate conversion, not experimental accuracy.
-    image = Image.new('RGB', (480, 300), 'white')
-    draw = ImageDraw.Draw(image)
-    draw.line([(55,25),(55,265),(445,265)], fill='black', width=2)
-    coords = []
-    for col in range(58,443):
-        energy = 538-(col-55)/390*12
-        intensity = 100+900*np.exp(-4*np.log(2)*((energy-531)/1.4)**2)
-        coords.append((col,round(265-intensity/1200*240)))
-    draw.line(coords, fill=(35,96,145), width=2)
-    stream = io.BytesIO(); image.save(stream, format=format)
-    calibration = {'bottom_left':[55,265], 'top_right':[445,25], 'trace_point':[283,65],
-                   'energy_left':538, 'energy_right':526, 'intensity_bottom':0, 'intensity_top':1200}
-    return stream.getvalue(), calibration
-
-
-@pytest.mark.parametrize('format', ['PNG','JPEG'])
-def test_image_digitization_preserves_axis_direction_and_trace(format):
-    image, calibration = plotted_trace_fixture(format)
-    curve, metadata = digitize(image, calibration)
-    x, y = np.array(curve['x']), np.array(curve['y'])
-    expected = 100+900*np.exp(-4*np.log(2)*((x-531)/1.4)**2)
-    assert np.all(np.diff(x)>0)
-    assert np.mean(np.abs(y-expected)) < 10
-    assert metadata['column_coverage'] > .98
-    assert metadata['energy_per_pixel_eV'] == pytest.approx(12/390)
-
-
-def test_image_upload_preview_refit_original_and_export(client):
-    image, calibration = plotted_trace_fixture()
-    response = client.post('/api/xps/import-image', data={'name':'图片坐标转换测试', 'region':'o1s',
-        'calibration':json.dumps(calibration)}, files={'file':('trace.png',image,'image/png')})
-    assert response.status_code == 200, response.text
-    identifier = response.json()['id']
-    assert client.get(f'/api/xps/studies/{identifier}/image').content == image
-    assert client.post(f'/api/xps/studies/{identifier}/confirm-image').status_code == 200
-    run = analyze(client, identifier, 'o1s', {'component_count':1,'background':'Linear','shape':'Gaussian'})
-    group = run['result']['candidates'][0]['fits']['control']['groups'][0]
-    assert group['center_eV'] == pytest.approx(531,abs=.05)
-    assert group['width'] == pytest.approx(1.4,abs=.08)
-    exported = client.get(f'/api/xps/studies/{identifier}/export').json()
-    assert exported['study']['digitization']['calibration'] == calibration
-    assert any('图片数字化' in w for w in run['result']['warnings'])
 
 
 def test_import_requires_region_and_rejects_survey_or_invalid_guidance(client):

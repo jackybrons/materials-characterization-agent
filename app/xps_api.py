@@ -12,17 +12,16 @@ import numpy as np
 from fastapi import APIRouter, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field, ConfigDict
+from .xps import charbench
 from .xps.schemas import Sample, Relationship, Evidence
 from .xps.selection import digest
-from .xps.evidence import claims_for, comparison_gate
+from .xps.evidence import apply_context, decision_steps, claims_for, comparison_gate
 
 from .xps_fitting import REGIONS, fit_region, parse_spectrum
-from .xps_digitize import digitize
 
 ROOT = Path(__file__).resolve().parents[1]
 DATASET = ROOT/'datasets/xps'
 DB = ROOT/'data/xps.sqlite3'
-IMAGE_DIR = ROOT/'data/xps-images'
 router = APIRouter(prefix='/api/xps', tags=['XPS 自动分峰'])
 page_router = APIRouter()
 
@@ -82,6 +81,8 @@ def task_brief(study):
 
 
 def read_curve(case_id, descriptor):
+    if case_id and case_id.startswith('H'):
+        return parse_spectrum((charbench.BANK/case_id/descriptor['file']).read_bytes())
     return parse_spectrum((DATASET/'cases'/case_id/descriptor['file']).read_bytes())
 
 
@@ -93,7 +94,7 @@ def xps_page():
 
 @router.get('/catalog')
 def catalog():
-    return {**read_json(DATASET/'catalog.json'), 'regions': REGIONS}
+    return {**read_json(DATASET/'catalog.json'), 'regions': REGIONS, 'practice':charbench.catalog()}
 
 
 @router.get('/studies')
@@ -134,15 +135,36 @@ def open_case(request: NewStudy):
         save(study)
         return study
     allowed = {c['id'] for c in catalog()['cases']}
-    if request.case_id not in allowed: raise HTTPException(404, '示例任务不存在')
+    practice = request.case_id in {c['id'] for c in charbench.catalog()}
+    if not practice and request.case_id not in allowed: raise HTTPException(404, '示例任务不存在')
     identifier = 'case-'+request.case_id
     with connection() as db:
         row = db.execute('SELECT payload FROM studies WHERE id=?', (identifier,)).fetchone()
     if row: return json.loads(row[0])
-    study = {**read_json(DATASET/'cases'/request.case_id/'case.json'), 'id': identifier,
+    case = charbench.start(request.case_id) if practice else read_json(DATASET/'cases'/request.case_id/'case.json')
+    study = {**case, 'id': identifier,
              'case_id': request.case_id, 'runs': [], 'created_at': datetime.now(timezone.utc).isoformat()}
     save(study)
     return study
+
+
+@router.post('/studies/{identifier}/collect')
+def collect_practice(identifier: str):
+    study = get_study(identifier)
+    if 'charbench' not in study:
+        raise HTTPException(422, '仅全流程模拟题可按题意申请窄谱')
+    charbench.collect(study)
+    save(study)
+    return study['charbench']
+
+
+@router.get('/studies/{identifier}/practice-spectrum')
+def practice_spectrum(identifier: str, name: str, role: str):
+    study = get_study(identifier)
+    item = study.get('charbench',{}).get('observations',{}).get(name,{}).get(role)
+    if not item:
+        raise HTTPException(404, '未取得该测量')
+    return read_curve(study['case_id'], {'file':'evaluator/'+item['file']})
 
 
 @router.get('/studies/{identifier}')
@@ -188,45 +210,6 @@ async def import_curves(control: UploadFile = File(...), target: UploadFile | No
     return {'id': study['id']}
 
 
-@router.post('/import-image')
-async def import_image(file: UploadFile = File(...), name: str = Form(...), region: str = Form(...),
-                       calibration: str = Form(...), notes: str = Form('')):
-    if region not in REGIONS: raise HTTPException(422, '请选择支持的元素谱区')
-    if not name.strip(): raise HTTPException(422, '请填写研究名称')
-    content = await file.read()
-    try:
-        curve, metadata = digitize(content, json.loads(calibration))
-        curve = parse_spectrum('\n'.join(f'{x},{y}' for x, y in zip(curve['x'], curve['y'])))
-    except (ValueError, TypeError) as exc: raise HTTPException(422, str(exc)) from exc
-    spec = REGIONS[region]
-    if np.ptp(curve['x']) > 90 or max(curve['x']) < spec['bounds'][0] or min(curve['x']) > spec['bounds'][1]:
-        raise HTTPException(422, '标定后的能量范围与所选元素窄谱不匹配')
-    identifier = uuid.uuid4().hex[:12]
-    IMAGE_DIR.mkdir(parents=True, exist_ok=True)
-    (IMAGE_DIR/(identifier+'.image')).write_bytes(content)
-    metadata['source_filename'] = file.filename
-    metadata['confirmation_status'] = 'awaiting_confirmation'
-    reference_model = {'si2p':'si2p', 'fe2p':'fe2p', 'ni2p':'ni2p', 'culmm':'culmm', 'cu2p':'cu2p-overlap'}.get(region)
-    descriptor = {'key': region, 'label': spec['label'], 'spectra': {'control': {
-        'file': file.filename, 'data': curve, 'acquisition': {'energy_step_eV': metadata['energy_per_pixel_eV']}}}}
-    # User imports do not infer chemical templates from the chosen element.
-    study = {'id': identifier, 'case_id': None, 'title': name.strip(), 'source_kind': 'digitized',
-        'scenario': notes, 'question': '核对图片提取曲线，再依据峰模型和专家提示进行分峰。',
-        'notes': [metadata['method'], metadata['limitations']], 'source_note': 'PNG/JPG谱图数字化；不是仪器原始计数数据。',
-        'labels': {'control':'图片提取光谱'}, 'regions':[descriptor], 'primary_region':region,
-        'historical_fits':[], 'surveys':{}, 'runs':[], 'digitization': metadata,
-        'created_at':datetime.now(timezone.utc).isoformat()}
-    save(study)
-    return {'id':identifier, 'curve':curve, 'digitization':metadata}
-
-
-@router.get('/studies/{identifier}/image')
-def original_image(identifier: str):
-    study = get_study(identifier)
-    if study['source_kind'] != 'digitized': raise HTTPException(404, '该记录没有原始谱图图片')
-    return FileResponse(IMAGE_DIR/(identifier+'.image'), media_type=study['digitization']['image_media_type'])
-
-
 class Constraints(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False, extra='forbid')
     background: Literal['auto', 'Linear', 'Shirley', 'Constant'] = 'auto'
@@ -235,6 +218,7 @@ class Constraints(BaseModel):
     component_count: int | None = Field(default=None, ge=1, le=4)
     component_counts: dict[Literal['control', 'target', 'reference'], Annotated[int, Field(ge=1, le=4)]] = Field(default_factory=dict)
     centers: list[float] = Field(default_factory=list, max_length=4)
+    initial_centers: list[float] = Field(default_factory=list, max_length=4)
     centers_by_role: dict[Literal['control', 'target', 'reference'], Annotated[list[float], Field(max_length=4)]] = Field(default_factory=dict)
     center_tolerance: float = Field(default=.25, ge=.01, le=3)
     fwhm_min: float = Field(default=.45, ge=.1, le=8)
@@ -279,6 +263,7 @@ def analyze_region(study, request):
     if not np.isfinite(numeric).all(): raise HTTPException(422, '峰位、拟合窗口和能量校正必须是有限数值')
     try: result = fit_region(region, spectra, hints)
     except ValueError as exc: raise HTTPException(422, str(exc)) from exc
+    apply_context(study, result)
     comparable, reason = comparison_gate(study, region)
     if not comparable:
         result['comparisons'] = []
@@ -303,6 +288,8 @@ def analyze_region(study, request):
 def automate(identifier: str):
     """Execute the supplied narrow regions; never read evaluator labels or old fits."""
     study = get_study(identifier)
+    if 'charbench' in study:
+        charbench.collect(study)
     workflow_id = uuid.uuid4().hex[:12]
     keys = [r['key'] for r in study['regions']]
     # Main region first, then the supported companion evidence, then other scans.
@@ -351,10 +338,11 @@ def automate(identifier: str):
         reviews.append({'region': 'ni2p', 'message': 'NiO和Ni(OH)₂中的Ni均为+2价；结合O 1s核对环境变化，不自动判定价态升高。'})
     steps.append({'title': '结果复核', 'detail': '保留候选、残差与约束；逐谱区报告窗口面积份额，不跨元素直接换算含量。'})
     workflow = {'id': workflow_id, 'at': datetime.now(timezone.utc).isoformat(),
-                'status': ('partial' if runs else 'failed') if failures else 'completed', 'region_order': order,
+                'status': ('partial' if runs else 'failed') if failures or any(r['result']['computation_status']=='partial' for r in runs) else 'completed', 'region_order': order,
                 'run_ids': [r['id'] for r in runs], 'steps': steps,
                 'review_items': reviews, 'failures': failures,
                 'note': '自动执行分峰流程已结束；完成不等于化学归属已验证。能量参考与化学态归属仍需实验依据。'}
+    workflow['steps'].extend(decision_steps(study, runs))
     study['runs'].extend(runs)
     study.setdefault('workflows', []).append(workflow)
     save(study)
@@ -399,6 +387,8 @@ def references(identifier: str, region: str):
                      'observed': [float(r['observed_intensity']) for r in valid],
                      'background': bg.tolist(), 'components': components.tolist(), 'peak_centers_eV': centers,
                      'fitted_points': len(x), 'alignment_note': '已移除该拟合相对输入导出轴的额外偏移；未自动进行荷电参考。'})
+    if region == 'o1s' and study.get('case_id') in ('wzr-1-sno2-interface','wzr-1-buried-pvk'):
+        refs.sort(key=lambda r:len(r['component_columns']) != 3)
     return {'references': refs, 'note': '这些人工分峰版本作为本次测试答案；未拟合边缘不补零。'}
 
 
@@ -426,14 +416,3 @@ def export(identifier: str, format: Literal['json', 'md', 'csv'] = 'json', run_i
         return Response(out.getvalue(), media_type='text/csv; charset=utf-8', headers={'Content-Disposition': 'attachment; filename="xps-fit.csv"'})
     return Response(json.dumps({'study': run.get('input_snapshot', {k: v for k, v in study.items() if k != 'runs'}), 'run': run}, ensure_ascii=False, indent=2),
                     media_type='application/json', headers={'Content-Disposition': 'attachment; filename="xps-analysis.json"'})
-
-
-@router.post('/studies/{identifier}/confirm-image')
-def confirm_legacy_image(identifier: str):
-    study = get_study(identifier)
-    if not study.get('digitization'):
-        raise HTTPException(422, '该任务没有待确认的图片提取')
-    study['digitization']['confirmation_status'] = 'confirmed'
-    study['digitization']['confirmed_at'] = datetime.now(timezone.utc).isoformat()
-    save(study)
-    return {'id':identifier,'status':'confirmed'}

@@ -1,0 +1,830 @@
+{
+  "version": 1,
+  "usage": "仅供文献复核。结合能均为近似参考，须核实材料和能量基准。不得自动用作样品实测值或硬约束。",
+  "sources": {
+    "fit": {
+      "type": "paper",
+      "title": "Major 等 · XPS 拟合实践指南",
+      "url": "https://doi.org/10.1116/6.0000377",
+      "location": "背景、拟合评价及报告建议，061203"
+    },
+    "charge": {
+      "type": "paper",
+      "title": "Biesinger · 污染碳校正的多用户实验室研究",
+      "url": "https://doi.org/10.1016/j.apsusc.2022.153681",
+      "location": "摘要，117 个有辅助参考的样品"
+    },
+    "oxygen": {
+      "type": "paper",
+      "title": "Idriss · 氧空位与 O 1s 误归属",
+      "url": "https://doi.org/10.1016/j.susc.2021.121894",
+      "location": "摘要，空气暴露氧化物"
+    },
+    "film": {
+      "type": "paper",
+      "title": "立方相 SnO₂ 薄膜与 CO 传感研究",
+      "url": "https://doi.org/10.1038/s41467-025-66760-2",
+      "location": "图 3f 及 O II 讨论"
+    },
+    "copper": {
+      "type": "paper",
+      "title": "Biesinger 等 · Cu 与 Zn 化学态分析",
+      "url": "https://doi.org/10.1016/j.apsusc.2010.07.086",
+      "location": "摘要，Cu(II) 卫星和改进俄歇参数"
+    },
+    "nickel": {
+      "type": "paper",
+      "title": "Biesinger 等 · 混合镍金属、氧化物与氢氧化物定量",
+      "url": "https://doi.org/10.1002/sia.3026",
+      "location": "摘要和引言，标准谱与金属镍损失结构"
+    },
+    "iron": {
+      "type": "paper",
+      "title": "Biesinger 等 · Cr、Mn、Fe、Co、Ni 表面化学态",
+      "url": "https://www.surfacesciencewestern.com/wp-content/uploads/2012/01/ass11_biesinger.pdf#page=9",
+      "location": "PDF 第 9 页，混合铁物种讨论"
+    },
+    "mapbi": {
+      "type": "paper",
+      "title": "超高真空下钙钛矿的 X 射线诱导分解",
+      "url": "https://doi.org/10.1038/s41529-021-00162-9",
+      "location": "图 2 及照射时间讨论"
+    },
+    "tribo": {
+      "type": "paper",
+      "title": "含磷离子液体润滑硅的摩擦膜研究",
+      "url": "https://doi.org/10.1177/1350650120984880",
+      "location": "P 2s 与硅等离激元干扰讨论"
+    },
+    "Sn": {
+      "type": "reference_page",
+      "title": "XPS Reference Pages · Sn",
+      "url": "https://www.xpsfitting.com/2012/02/tin.html",
+      "location": "Notes / 自旋轨道分裂数据"
+    },
+    "S": {
+      "type": "reference_page",
+      "title": "XPS Reference Pages · S",
+      "url": "https://www.xpsfitting.com/2009/06/sulphur.html",
+      "location": "Notes / 自旋轨道分裂数据"
+    },
+    "P": {
+      "type": "reference_page",
+      "title": "XPS Reference Pages · P",
+      "url": "https://www.xpsfitting.com/2013/01/phosphorus.html",
+      "location": "Notes / 自旋轨道分裂数据"
+    },
+    "Pb": {
+      "type": "reference_page",
+      "title": "XPS Reference Pages · Pb",
+      "url": "https://www.xpsfitting.com/2013/01/lead.html",
+      "location": "Notes / 自旋轨道分裂数据"
+    },
+    "Si": {
+      "type": "reference_page",
+      "title": "XPS Reference Pages · Si",
+      "url": "https://www.xpsfitting.com/search/label/Silicon",
+      "location": "Notes / 自旋轨道分裂数据"
+    },
+    "tfSn": {
+      "type": "vendor_guide",
+      "title": "Thermo Scientific · Sn",
+      "url": "https://www.thermofisher.com/es/en/home/materials-science/learning-center/periodic-table/other-metal/tin.html",
+      "location": "常见结合能、谱线重叠及实验说明"
+    },
+    "tfS": {
+      "type": "vendor_guide",
+      "title": "Thermo Scientific · S",
+      "url": "https://www.thermofisher.com/hk/en/home/materials-science/learning-center/periodic-table/non-metal/sulfur.html",
+      "location": "常见结合能、谱线重叠及实验说明"
+    },
+    "tfP": {
+      "type": "vendor_guide",
+      "title": "Thermo Scientific · P",
+      "url": "https://www.thermofisher.com/cl/en/home/materials-science/learning-center/periodic-table/non-metal/phosphorus.html",
+      "location": "常见结合能、谱线重叠及实验说明"
+    },
+    "tfI": {
+      "type": "vendor_guide",
+      "title": "Thermo Scientific · I",
+      "url": "https://www.thermofisher.com/us/en/home/materials-science/learning-center/periodic-table/halogen/iodine.html",
+      "location": "常见结合能、谱线重叠及实验说明"
+    },
+    "tfCu": {
+      "type": "vendor_guide",
+      "title": "Thermo Scientific · Cu",
+      "url": "https://www.thermofisher.com/us/en/home/materials-science/learning-center/periodic-table/transition-metal/copper.html",
+      "location": "常见结合能、谱线重叠及实验说明"
+    },
+    "tfFe": {
+      "type": "vendor_guide",
+      "title": "Thermo Scientific · Fe",
+      "url": "https://www.thermofisher.com/us/en/home/materials-science/learning-center/periodic-table/transition-metal/iron.html",
+      "location": "常见结合能、谱线重叠及实验说明"
+    },
+    "tfNi": {
+      "type": "vendor_guide",
+      "title": "Thermo Scientific · Ni",
+      "url": "https://www.thermofisher.com/us/en/home/materials-science/learning-center/periodic-table/transition-metal/nickel.html",
+      "location": "常见结合能、谱线重叠及实验说明"
+    },
+    "tfPb": {
+      "type": "vendor_guide",
+      "title": "Thermo Scientific · Pb",
+      "url": "https://www.thermofisher.com/us/en/home/materials-science/learning-center/periodic-table/other-metal/lead.html",
+      "location": "常见结合能、谱线重叠及实验说明"
+    }
+  },
+  "rules": [
+    {
+      "id": "practice-companions",
+      "regions": ["au4f", "ru3p", "co2p", "zn2p", "znlmm"],
+      "stage": "交叉核验",
+      "when": "CharBench 模拟练习涉及重叠、荷电或激发源变化",
+      "action": "钌体系以接地金参比检查漂移，用独立 Ru 3p 排查碳重叠。钴体系换源核查 Auger 干扰。锌体系联合 Zn 2p、Zn LMM 与费米边检查独立荷电。仅作题内方法提示。",
+      "sources": []
+    },
+    {
+      "id": "fit-start",
+      "regions": [
+        "*"
+      ],
+      "stage": "拟合",
+      "when": "不同初始峰位给出相近误差",
+      "action": "比较多组初值下的峰位、宽度和面积稳定性。若解不唯一，保留备选解释。",
+      "sources": [
+        "fit"
+      ]
+    },
+    {
+      "id": "fit-bg",
+      "regions": [
+        "*"
+      ],
+      "stage": "拟合",
+      "when": "背景明显弯曲或端点落在强峰尾部",
+      "action": "先检查窗口和背景模型，再判断肩峰是否需要额外组分。比较背景改变后的面积差异。",
+      "sources": [
+        "fit"
+      ]
+    },
+    {
+      "id": "fit-loss",
+      "regions": [
+        "*"
+      ],
+      "stage": "归属",
+      "when": "主峰旁出现未解释的结构",
+      "action": "先核对自旋轨道伴峰、多重态、等离激元损失与卫星，避免逐峰指定化学态。",
+      "sources": [
+        "fit"
+      ]
+    },
+    {
+      "id": "fit-report",
+      "regions": [
+        "*"
+      ],
+      "stage": "报告",
+      "when": "报告拟合结果",
+      "action": "列明荷电补偿与能量校正、预处理、窗口、背景、峰型和约束。未记录的项目标为未知。",
+      "sources": [
+        "fit"
+      ]
+    },
+    {
+      "id": "charge-adc",
+      "regions": [
+        "*"
+      ],
+      "stage": "校正",
+      "when": "使用污染碳 C 1s 作参考",
+      "action": "确认所选成分是表面烃，记录设定值并检查差异荷电。存在独立参考时交叉验证。",
+      "sources": [
+        "charge"
+      ]
+    },
+    {
+      "id": "carbon-source",
+      "regions": [
+        "c1s"
+      ],
+      "stage": "校正",
+      "when": "样品本身含有机碳或石墨类碳",
+      "action": "区分样品固有碳与污染碳，不能因某峰最高就按污染烃校正。",
+      "sources": [
+        "charge"
+      ]
+    },
+    {
+      "id": "oxygen-vacancy",
+      "regions": [
+        "o1s"
+      ],
+      "stage": "归属",
+      "when": "空气暴露氧化物在 531–532 eV 附近出现组分",
+      "action": "检查吸附水和羟基的贡献。不能将该峰面积直接换算为氧空位浓度。",
+      "sources": [
+        "oxygen"
+      ]
+    },
+    {
+      "id": "tin-water",
+      "regions": [
+        "o1s"
+      ],
+      "stage": "归属",
+      "when": "SnO₂ 表面有高结合能肩峰",
+      "action": "将化学吸附水列为备选解释，核对环境与处理历史。立方相薄膜个案不能决定其他 SnO₂ 样品的峰数。",
+      "sources": [
+        "film",
+        "oxygen"
+      ]
+    },
+    {
+      "id": "tin-oxide",
+      "regions": [
+        "sn3d"
+      ],
+      "stage": "归属",
+      "when": "需要区分 SnO 和 SnO₂",
+      "action": "两者 Sn 3d₅/₂ 有重叠。优先补查价带、锡俄歇谱形或俄歇参数，避免仅按小位移定价态。",
+      "sources": [
+        "Sn",
+        "tfSn"
+      ]
+    },
+    {
+      "id": "tin-metal",
+      "regions": [
+        "sn3d"
+      ],
+      "stage": "拟合",
+      "when": "含金属锡",
+      "action": "检查金属峰不对称性和 3d₃/₂ 高结合能侧损失结构，再解释附加峰。",
+      "sources": [
+        "tfSn"
+      ]
+    },
+    {
+      "id": "tin-na",
+      "regions": [
+        "sn3d"
+      ],
+      "stage": "干扰",
+      "when": "样品含 Na",
+      "action": "核对当前激发源下 Na KLL 是否落入 Sn 3d 窗口。",
+      "sources": [
+        "tfSn"
+      ]
+    },
+    {
+      "id": "s-doublet",
+      "regions": [
+        "s2p"
+      ],
+      "stage": "拟合",
+      "when": "使用同一硫环境的 S 2p 双峰",
+      "action": "按 2p₃/₂ 与 2p₁/₂ 面积比 2∶1 起步。等宽是近似，未分辨的伴峰也可能造成不对称。",
+      "sources": [
+        "S",
+        "tfS"
+      ]
+    },
+    {
+      "id": "s-interference",
+      "regions": [
+        "s2p"
+      ],
+      "stage": "干扰",
+      "when": "含 Se 或富 Si 基底",
+      "action": "检查 Se 3p 或 Si 2s 等离激元损失，结合其他谱线核对弱硫信号。",
+      "sources": [
+        "tfS"
+      ]
+    },
+    {
+      "id": "s-beam",
+      "regions": [
+        "s2p"
+      ],
+      "stage": "采集",
+      "when": "含硫自组装单层",
+      "action": "比较重复扫描是否随照射变化。样品均匀时可分点短时采集，降低局部损伤。",
+      "sources": [
+        "tfS"
+      ]
+    },
+    {
+      "id": "s2s-overlap",
+      "regions": [
+        "s2s"
+      ],
+      "stage": "干扰",
+      "when": "含 Mo 或 Se",
+      "action": "检查 Mo 3d 和 Se 3s 重叠，尤其注意硫酸盐及磺酸盐。结合 S 2p 复核。",
+      "sources": [
+        "tfS"
+      ]
+    },
+    {
+      "id": "p-zinc",
+      "regions": [
+        "p2p"
+      ],
+      "stage": "干扰",
+      "when": "含 Zn 或 Si",
+      "action": "检查 Zn 3s 与 Si 2p 等离激元损失，不能把全部弱信号归给磷。",
+      "sources": [
+        "tfP"
+      ]
+    },
+    {
+      "id": "p-silicon",
+      "regions": [
+        "p2s",
+        "p2p",
+        "si2p"
+      ],
+      "stage": "采集",
+      "when": "硅基样品 P 2p 疑受硅损失峰干扰",
+      "action": "可补采 P 2s 交叉检查磷的存在。含磷摩擦膜案例的归属只适用于相应材料。",
+      "sources": [
+        "tribo",
+        "tfP"
+      ]
+    },
+    {
+      "id": "p-doublet",
+      "regions": [
+        "p2p"
+      ],
+      "stage": "拟合",
+      "when": "磷酸盐仅有一条不对称包络",
+      "action": "先评估未分辨的自旋轨道双峰能否解释不对称，再考虑多种磷环境。",
+      "sources": [
+        "tfP",
+        "P"
+      ]
+    },
+    {
+      "id": "si-split",
+      "regions": [
+        "si2p"
+      ],
+      "stage": "拟合",
+      "when": "解析 Si 2p 细结构",
+      "action": "将同一环境的伴峰纳入模型比较，避免把分裂间隔直接解释为氧化态差异。",
+      "sources": [
+        "Si",
+        "fit"
+      ]
+    },
+    {
+      "id": "lead-interference",
+      "regions": [
+        "pb4f",
+        "p2p"
+      ],
+      "stage": "干扰",
+      "when": "含铅样品同时可能含磷或锌",
+      "action": "检查 Pb 4f 与 P 2p、Zn 3s 窗口重叠及背景，核对伴峰后再分配面积。",
+      "sources": [
+        "tfPb"
+      ]
+    },
+    {
+      "id": "lead-oxide",
+      "regions": [
+        "pb4f"
+      ],
+      "stage": "归属",
+      "when": "Pb 4f₇/₂ 位于多种铅化合物共用的能量附近",
+      "action": "结合组成及配套谱区排查氧化物、碳酸盐和羧酸盐。注意不同参考的能量校正方式。",
+      "sources": [
+        "tfPb"
+      ]
+    },
+    {
+      "id": "perovskite-dose",
+      "regions": [
+        "pb4f",
+        "i3d"
+      ],
+      "stage": "采集",
+      "when": "超高真空下测量 CH₃NH₃PbI₃ 薄膜",
+      "action": "比较照射时长、扫描顺序和新鲜位置。金属铅信号及碘损失可能由测量诱发，不能直接归因于原始处理。",
+      "sources": [
+        "mapbi"
+      ]
+    },
+    {
+      "id": "iodine-pair",
+      "regions": [
+        "i3d"
+      ],
+      "stage": "拟合",
+      "when": "拟合金属碘化物 I 3d",
+      "action": "先确认 3d₅/₂ 与 3d₃/₂ 的配对和窗口覆盖，再解释多余结构。",
+      "sources": [
+        "tfI",
+        "fit"
+      ]
+    },
+    {
+      "id": "cu-auger",
+      "regions": [
+        "cu2p",
+        "culmm"
+      ],
+      "stage": "归属",
+      "when": "区分金属 Cu 与 Cu(I) 氧化物",
+      "action": "主峰位置接近。联合检查同一样品的 Cu LMM 谱形和 Cu 2p，可用改进俄歇参数交叉验证。",
+      "sources": [
+        "copper",
+        "tfCu"
+      ]
+    },
+    {
+      "id": "cu-shakeup",
+      "regions": [
+        "cu2p"
+      ],
+      "stage": "拟合",
+      "when": "评估 Cu(II) 且采集了高结合能侧",
+      "action": "将振激卫星与主峰一起分析。若窗口未覆盖卫星，不能把未观察到卫星当作排除证据。",
+      "sources": [
+        "copper",
+        "tfCu"
+      ]
+    },
+    {
+      "id": "cu-damage",
+      "regions": [
+        "cu2p",
+        "culmm"
+      ],
+      "stage": "采集",
+      "when": "Cu(II) 化合物经过长时间照射或离子轰击",
+      "action": "核对采集先后及暴露剂量，排查测量或制样引起的还原。",
+      "sources": [
+        "tfCu"
+      ]
+    },
+    {
+      "id": "fe-mixture",
+      "regions": [
+        "fe2p"
+      ],
+      "stage": "归属",
+      "when": "拟区分多个 Fe(III) 物种",
+      "action": "比较参考包络并核对 O 1s。条件允许时以 Raman 或薄膜掠入射 XRD 交叉验证。",
+      "sources": [
+        "iron"
+      ]
+    },
+    {
+      "id": "fe-overlap",
+      "regions": [
+        "fe2p"
+      ],
+      "stage": "干扰",
+      "when": "样品含 Ni 或 Cu",
+      "action": "核对 Ni LMM、Cu LMM 干扰。强重叠时可另查 Fe 3p 或 3s 的定量可行性。",
+      "sources": [
+        "tfFe"
+      ]
+    },
+    {
+      "id": "oxide-sputter",
+      "regions": [
+        "fe2p",
+        "ni2p"
+      ],
+      "stage": "采集",
+      "when": "铁或镍氧化物经单原子 Ar⁺ 溅射",
+      "action": "检查溅射诱导还原，优先与未溅射谱比较后再讨论原始表面价态。",
+      "sources": [
+        "tfFe",
+        "tfNi"
+      ]
+    },
+    {
+      "id": "ni-standards",
+      "regions": [
+        "ni2p"
+      ],
+      "stage": "归属",
+      "when": "区分 NiO、Ni(OH)₂ 与 NiOOH",
+      "action": "联合 Ni 2p 和 O 1s，并检查标准谱是否覆盖候选物种。缺少 NiOOH 模板时，不能用两种二价镍模板定量 Ni(III)。",
+      "sources": [
+        "nickel"
+      ]
+    },
+    {
+      "id": "ni-loss",
+      "regions": [
+        "ni2p"
+      ],
+      "stage": "拟合",
+      "when": "样品含金属镍",
+      "action": "采用包含卫星及等离激元损失的金属参考谱，避免将损失结构计为氧化镍。",
+      "sources": [
+        "nickel",
+        "tfNi"
+      ]
+    },
+    {
+      "id": "ni-fe",
+      "regions": [
+        "ni2p"
+      ],
+      "stage": "干扰",
+      "when": "含铁镍合金或混合物",
+      "action": "核对当前激发源下 Fe LMM 是否干扰 Ni 2p。",
+      "sources": [
+        "tfNi"
+      ]
+    }
+  ],
+  "values": [
+    {
+      "region": "s2p",
+      "quantity": "分裂间隔",
+      "eV": 1.18,
+      "scope": "常用拟合值",
+      "source": "S"
+    },
+    {
+      "region": "s2p",
+      "quantity": "分裂间隔",
+      "eV": 1.16,
+      "scope": "厂商示例",
+      "source": "tfS"
+    },
+    {
+      "region": "p2p",
+      "quantity": "分裂间隔",
+      "eV": 0.86,
+      "scope": "资料汇总 ±0.05 eV，另列 0.84 eV",
+      "source": "P"
+    },
+    {
+      "region": "p2p",
+      "quantity": "分裂间隔",
+      "eV": 0.87,
+      "scope": "厂商示例",
+      "source": "tfP"
+    },
+    {
+      "region": "sn3d",
+      "quantity": "分裂间隔",
+      "eV": 8.41,
+      "scope": "参考页数值",
+      "source": "Sn"
+    },
+    {
+      "region": "sn3d",
+      "quantity": "分裂间隔",
+      "eV": 8.4,
+      "scope": "金属锡",
+      "source": "tfSn"
+    },
+    {
+      "region": "si2p",
+      "quantity": "分裂间隔",
+      "eV": 0.605,
+      "scope": "资料汇总 ±0.007 eV",
+      "source": "Si"
+    },
+    {
+      "region": "pb4f",
+      "quantity": "分裂间隔",
+      "eV": 4.88,
+      "scope": "资料汇总 ±0.05 eV，另列 4.86 eV",
+      "source": "Pb"
+    },
+    {
+      "region": "pb4f",
+      "quantity": "分裂间隔",
+      "eV": 4.87,
+      "scope": "金属铅",
+      "source": "tfPb"
+    },
+    {
+      "region": "i3d",
+      "quantity": "分裂间隔",
+      "eV": 11.5,
+      "scope": "厂商示例",
+      "source": "tfI"
+    },
+    {
+      "region": "sn3d",
+      "quantity": "Sn 3d₅/₂",
+      "eV": 485.2,
+      "scope": "金属 Sn",
+      "reference": "氧化物按污染碳 284.8 eV 校正，金属参考未注明",
+      "source": "tfSn"
+    },
+    {
+      "region": "sn3d",
+      "quantity": "Sn 3d₅/₂",
+      "eV": 486,
+      "scope": "SnO",
+      "reference": "氧化物按污染碳 284.8 eV 校正，金属参考未注明",
+      "source": "tfSn"
+    },
+    {
+      "region": "sn3d",
+      "quantity": "Sn 3d₅/₂",
+      "eV": 486.6,
+      "scope": "SnO₂",
+      "reference": "氧化物按污染碳 284.8 eV 校正，金属参考未注明",
+      "source": "tfSn"
+    },
+    {
+      "region": "s2p",
+      "quantity": "S 2p₃/₂",
+      "eV": 161.5,
+      "scope": "金属硫化物",
+      "reference": "污染碳 284.8 eV",
+      "source": "tfS"
+    },
+    {
+      "region": "s2p",
+      "quantity": "S 2p₃/₂",
+      "eV": 162.5,
+      "scope": "Au–S",
+      "reference": "污染碳 284.8 eV",
+      "source": "tfS"
+    },
+    {
+      "region": "s2p",
+      "quantity": "S 2p₃/₂",
+      "eV": 164,
+      "scope": "R–SH",
+      "reference": "污染碳 284.8 eV",
+      "source": "tfS"
+    },
+    {
+      "region": "s2p",
+      "quantity": "S 2p₃/₂",
+      "eV": 169,
+      "scope": "金属硫酸盐",
+      "reference": "污染碳 284.8 eV",
+      "source": "tfS"
+    },
+    {
+      "region": "p2p",
+      "quantity": "P 2p",
+      "eV": 128.5,
+      "scope": "金属磷化物",
+      "reference": "未注明，未细分支峰",
+      "source": "tfP"
+    },
+    {
+      "region": "p2p",
+      "quantity": "P 2p",
+      "eV": 133,
+      "scope": "金属磷酸盐",
+      "reference": "未注明，未细分支峰",
+      "source": "tfP"
+    },
+    {
+      "region": "i3d",
+      "quantity": "I 3d₅/₂",
+      "eV": 619,
+      "scope": "金属碘化物",
+      "reference": "未注明",
+      "source": "tfI"
+    },
+    {
+      "region": "cu2p",
+      "quantity": "Cu 2p₃/₂",
+      "eV": 933,
+      "scope": "金属 Cu",
+      "reference": "未注明",
+      "source": "tfCu"
+    },
+    {
+      "region": "cu2p",
+      "quantity": "Cu 2p₃/₂",
+      "eV": 933,
+      "scope": "Cu₂O",
+      "reference": "未注明",
+      "source": "tfCu"
+    },
+    {
+      "region": "cu2p",
+      "quantity": "Cu 2p₃/₂",
+      "eV": 933.5,
+      "scope": "CuO",
+      "reference": "未注明",
+      "source": "tfCu"
+    },
+    {
+      "region": "fe2p",
+      "quantity": "Fe 2p₃/₂",
+      "eV": 706.7,
+      "scope": "金属 Fe",
+      "reference": "未注明",
+      "source": "tfFe"
+    },
+    {
+      "region": "fe2p",
+      "quantity": "Fe 2p₃/₂",
+      "eV": 709.6,
+      "scope": "FeO",
+      "reference": "未注明",
+      "source": "tfFe"
+    },
+    {
+      "region": "fe2p",
+      "quantity": "Fe 2p₃/₂",
+      "eV": 710.8,
+      "scope": "Fe₂O₃",
+      "reference": "未注明",
+      "source": "tfFe"
+    },
+    {
+      "region": "fe2p",
+      "quantity": "Fe 2p₃/₂",
+      "eV": 710.4,
+      "scope": "FeCl₂",
+      "reference": "未注明",
+      "source": "tfFe"
+    },
+    {
+      "region": "ni2p",
+      "quantity": "Ni 2p₃/₂",
+      "eV": 852.6,
+      "scope": "金属 Ni",
+      "reference": "未注明",
+      "source": "tfNi"
+    },
+    {
+      "region": "ni2p",
+      "quantity": "Ni 2p₃/₂",
+      "eV": 853.7,
+      "scope": "NiO",
+      "reference": "未注明",
+      "source": "tfNi"
+    },
+    {
+      "region": "ni2p",
+      "quantity": "Ni 2p₃/₂",
+      "eV": 855.6,
+      "scope": "Ni(OH)₂",
+      "reference": "未注明",
+      "source": "tfNi"
+    },
+    {
+      "region": "pb4f",
+      "quantity": "Pb 4f₇/₂",
+      "eV": 136.9,
+      "scope": "金属 Pb",
+      "reference": "原生氧化层按金属铅，其余按污染碳 284.8 eV",
+      "source": "tfPb"
+    },
+    {
+      "region": "pb4f",
+      "quantity": "Pb 4f₇/₂",
+      "eV": 137.8,
+      "scope": "PbO₂",
+      "reference": "原生氧化层按金属铅，其余按污染碳 284.8 eV",
+      "source": "tfPb"
+    },
+    {
+      "region": "pb4f",
+      "quantity": "Pb 4f₇/₂",
+      "eV": 138.4,
+      "scope": "Pb₃O₄",
+      "reference": "原生氧化层按金属铅，其余按污染碳 284.8 eV",
+      "source": "tfPb"
+    },
+    {
+      "region": "pb4f",
+      "quantity": "Pb 4f₇/₂",
+      "eV": 138.4,
+      "scope": "铅原生氧化层",
+      "reference": "原生氧化层按金属铅，其余按污染碳 284.8 eV",
+      "source": "tfPb"
+    },
+    {
+      "region": "o1s",
+      "quantity": "O 1s",
+      "eV": 531.74,
+      "scope": "立方相 SnO₂ 薄膜 O II，可能与吸附水有关",
+      "reference": "摘录未注明，仅限图 3f 个案",
+      "source": "film"
+    },
+    {
+      "region": "c1s",
+      "quantity": "C 1s",
+      "eV": 284.91,
+      "scope": "污染碳均值，标准差 0.25 eV",
+      "reference": "有辅助参考的 117 个样品",
+      "source": "charge"
+    }
+  ]
+}

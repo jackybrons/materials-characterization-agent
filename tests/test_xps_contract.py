@@ -11,7 +11,7 @@ from app import xps_fitting
 from app.xps.diagnostics import aicc
 from app.xps.selection import select
 from tests.report_fixtures import llm_report
-from tests.test_xps_workbench import client, plotted_trace_fixture
+from tests.test_xps_workbench import client
 
 
 def completed(client, identifier):
@@ -113,38 +113,6 @@ def test_frozen_round_feedback_cache_and_exports(client, llm_report):
         'name':'new title','samples':record['samples']})
     assert response.status_code == 200, response.text
     assert client.get(f'/api/xps/rounds/{first["id"]}/export').content == before
-
-
-def test_image_preview_requires_confirmation_and_can_join_pair(client):
-    study = study_and_spectrum(client)
-    response = client.put(f'/api/xps/studies/{study["id"]}/context',json={'name':'paired oxide','samples':[
-        {'id':'s1','name':'control','composition':'SnO2'},
-        {'id':'s2','name':'treated','composition':'modified SnO2','role':'target'}],
-        'relationships':[{'control_id':'s1','target_id':'s2','treatment_difference':'modifier'}]})
-    assert response.status_code == 200, response.text
-    image, calibration = plotted_trace_fixture()
-    response = client.post(f'/api/xps/studies/{study["id"]}/digitizations',
-        data={'sample_id':'s2','region':'o1s','calibration':json.dumps(calibration)},files={'file':('trace.png',image,'image/png')})
-    assert response.status_code == 200, response.text
-    preview = response.json()
-    assert preview['status'] == 'awaiting_confirmation'
-    current = client.get(f'/api/xps/studies/{study["id"]}').json()
-    assert 'target' not in current['curves']['o1s']
-    assert client.get('/api/xps/digitizations/'+preview['id']+'/image').content == image
-    assert client.post('/api/xps/digitizations/'+preview['id']+'/confirm').status_code == 200
-    record = start(client,study)
-    assert set(record['result']['candidates'][0]['fits']) == {'control','target'}
-    assert not record['result']['comparisons']
-    assert record['result']['comparison_limitation']
-
-
-def test_legacy_image_cannot_bypass_confirmation(client):
-    image, calibration = plotted_trace_fixture()
-    response = client.post('/api/xps/import-image',data={'name':'image','region':'o1s','calibration':json.dumps(calibration)},
-                           files={'file':('trace.png',image,'image/png')})
-    identifier = response.json()['id']
-    assert client.post(f'/api/xps/studies/{identifier}/analyze',json={'region':'o1s'}).status_code == 422
-    assert client.post(f'/api/xps/studies/{identifier}/confirm-image').status_code == 200
 
 
 def test_invalid_metadata_and_unconfirmed_feedback_are_rejected(client):

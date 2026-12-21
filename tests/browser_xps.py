@@ -1,4 +1,4 @@
-"""Exercise fitted curves, effective hints, history and PNG import in Edge.
+"""Exercise fitted curves, effective hints, history in Edge.
 
 Detect broken controls, stale run/role selection and unusable responsive layouts;
 repair those user-visible paths before delivery. Use a test server with a separate
@@ -9,13 +9,10 @@ import re
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
-from tests.test_xps_workbench import plotted_trace_fixture
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT/'tmp/browser-xps'
 OUT.mkdir(parents=True, exist_ok=True)
-image, _ = plotted_trace_fixture()
-(OUT/'trace-fixture.png').write_bytes(image)
 base = os.environ.get('MATERIALS_TEST_URL', 'http://127.0.0.1:8765')
 
 with sync_playwright() as p:
@@ -70,36 +67,6 @@ with sync_playwright() as p:
     page.locator('[data-case="cu-oxidation-04"]').click()
     page.locator('#status').filter(has_text=re.compile('分析已保存|已恢复')).wait_for(timeout=60000)
     assert '配对条件待确认' in page.locator('#interpretation').inner_text()
-    # Use the image route as a researcher does: three clicks and four axis values.
-    page.locator('#open-import').click()
-    page.locator('#input-kind').select_option('image')
-    page.locator('#import-name').fill('PNG 谱图流程验证')
-    page.locator('#sample-name').fill('测试氧化物')
-    page.locator('#sample-composition').fill('SnO2')
-    page.locator('#import-region').select_option('o1s')
-    page.locator('#image-file').set_input_files(OUT/'trace-fixture.png')
-    page.wait_for_function('sourceImage !== null')
-    for x,y in [(55,265),(445,25),(283,65)]:
-        box = page.locator('#image-canvas').bounding_box()
-        page.locator('#image-canvas').click(position={'x':x*box['width']/480,'y':y*box['height']/300})
-    for field,value in [('energy-left','538'),('energy-right','526'),('intensity-bottom','0'),('intensity-top','1200')]:
-        page.locator('#'+field).fill(value)
-    page.locator('#submit-import').click()
-    page.locator('#digitized-preview').wait_for(state='visible',timeout=30000)
-    assert page.locator('#digitized-plot svg path').count() > 0
-    page.locator('#accept-digitized').click()
-    page.locator('#source-kind').filter(has_text='含图片数字化').wait_for(timeout=30000)
-    page.locator('#status').filter(has_text='分析已保存').wait_for(timeout=60000)
-    assert page.locator('#source-kind').inner_text() == '含图片数字化'
-    page.locator('#digitization-details summary').click()
-    page.wait_for_function("document.querySelector('#original-spectrum-image').complete && document.querySelector('#original-spectrum-image').naturalWidth === 480")
-    # The exported role/candidate must be the selection shown on screen.
-    with page.expect_download() as download:
-        page.locator('#export-csv').click()
-    download.value.save_as(OUT/'selected-fit.csv')
-    assert 'observed_intensity,fit_sum,background,residual' in (OUT/'selected-fit.csv').read_text().splitlines()[0]
-    page.locator('#digitization-details summary').click()
-    page.screenshot(path=str(OUT/'xps-image-desktop.png'),full_page=True)
     for width in [1440,1024,768,390,320]:
         page.set_viewport_size({'width':width,'height':1000 if width>768 else 900})
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Horizontal overflow at {width}'
@@ -114,4 +81,4 @@ with sync_playwright() as p:
     assert page.locator('#history-list button').count() >= 2
     assert not errors, errors
     browser.close()
-print('XPS UI passed: real paired spectra, effective hints, references, history, PNG calibration/import, export and responsive plots.')
+print('XPS UI passed: real paired spectra, effective hints, references, history, export and responsive plots.')

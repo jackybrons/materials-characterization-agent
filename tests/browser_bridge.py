@@ -13,7 +13,6 @@ asyncio.set_event_loop_policy(TestPolicy())
 root = Path(sys.argv[1])
 root.mkdir(parents=True, exist_ok=True)
 xps_api.DB = root/'xps.sqlite3'
-xps_api.IMAGE_DIR = root/'images'
 client = TestClient(main.app)
 for line in sys.stdin:
     request = json.loads(line)

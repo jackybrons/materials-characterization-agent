@@ -9,14 +9,13 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 import numpy as np
-from fastapi import APIRouter, File, Form, Header, HTTPException, UploadFile
+from fastapi import APIRouter, Header, HTTPException
 from fastapi.responses import Response
 from pydantic import Field
 
 from .. import xps_api as legacy
-from ..xps_digitize import digitize
 from ..xps_fitting import REGIONS, fit_region, parse_spectrum
-from .evidence import claims_for, comparison_gate
+from .evidence import apply_context, decision_steps, claims_for, comparison_gate
 from .repository import Repository
 from .schemas import Evidence, Sample, Relationship, SpectrumInput, StrictModel
 from .selection import digest
@@ -126,57 +125,6 @@ def add_spectrum(identifier: str, request: SpectrumInput):
                                 'acquisition':request.acquisition})
 
 
-@router.post('/studies/{identifier}/digitizations')
-async def preview_image(identifier: str, file: UploadFile = File(...), sample_id: str = Form(...),
-                        region: str = Form(...), calibration: str = Form(...)):
-    study = legacy.get_study(identifier)
-    sample_for(study, sample_id)
-    if region not in REGIONS:
-        raise HTTPException(422, '请选择支持的窄谱区')
-    content = await file.read()
-    try:
-        curve, metadata = digitize(content, json.loads(calibration))
-        curve = parse_spectrum('\n'.join(f'{x},{y}' for x,y in zip(curve['x'],curve['y'])))
-    except (ValueError, TypeError, KeyError) as exc:
-        raise HTTPException(422, str(exc)) from exc
-    identifier_image = uuid.uuid4().hex
-    legacy.IMAGE_DIR.mkdir(parents=True, exist_ok=True)
-    (legacy.IMAGE_DIR / (identifier_image+'.image')).write_bytes(content)
-    record = {'id':identifier_image, 'study_id':identifier, 'sample_id':sample_id,
-              'region':region, 'curve':curve, 'digitization':metadata, 'source_filename':file.filename,
-              'image_digest':digest(list(content)), 'status':'awaiting_confirmation'}
-    repo().put('digitization', identifier_image, identifier, record)
-    return record
-
-
-@router.get('/digitizations/{identifier}/image')
-def digitization_image(identifier: str):
-    record = repo().get('digitization', identifier)
-    if not record:
-        raise HTTPException(404, '提取记录不存在')
-    return legacy.FileResponse(legacy.IMAGE_DIR/(identifier+'.image'), media_type=record['digitization']['image_media_type'])
-
-
-@router.post('/digitizations/{identifier}/confirm')
-def confirm_image(identifier: str):
-    with mutation_lock:
-        record = repo().get('digitization', identifier)
-        if record is None:
-            raise HTTPException(404, '提取记录不存在')
-        if record['status'] == 'confirmed':
-            return record
-        study = legacy.get_study(record['study_id'])
-        sample = sample_for(study, record['sample_id'])
-        spectrum = attach_spectrum(study, sample, record['region'], record['curve'],
-                                   {'file':record['source_filename'], 'source_type':'digitized',
-                                    'confirmation_status':'confirmed', 'digitization_id':identifier,
-                                    'digitization':record['digitization'], 'acquisition':{},
-                                    'energy_unit':'eV', 'intensity_unit':{'status':'unknown','value':None}})
-        record.update(status='confirmed', spectrum_id=spectrum['id'], confirmed_at=now())
-        repo().put('digitization', identifier, study['id'], record)
-        return record
-
-
 class RoundInput(StrictModel):
     region: str
     constraints: legacy.Constraints = Field(default_factory=legacy.Constraints)
@@ -216,6 +164,8 @@ def execute_round(record, repository, stop):
                                 'reuse_parent_id':record['parent_id']}
         else:
             result = fit_region(snapshot['region'], snapshot['spectra'], record['request']['constraints'])
+        if not record['progress'].get('interpretation_only'):
+            apply_context(snapshot['study'], result)
         permitted, reason = comparison_gate(snapshot['study'], snapshot['region'])
         if not permitted:
             result['comparisons'] = []
@@ -223,7 +173,7 @@ def execute_round(record, repository, stop):
         result['claims'] = claims_for(snapshot['study'], result, record['evidence_snapshot'], record.get('companion_snapshot'))
         record['model_space_digest'] = digest(result['model_space'])
         result['evidence_status'] = ('supported' if result['claims'] and all(c['status']=='supported' for c in result['claims']) else 'insufficient')
-        result['warnings'].append('AICc为本轮模型比较指标；图片相关性、边界和数据依赖背景会限制统计解释。')
+        result['warnings'].append('AICc为本轮模型比较指标；采样相关性、边界和数据依赖背景会限制统计解释。')
         record['result'] = result
         record['status'] = 'partial' if stop.is_set() else result['computation_status']
         record['finished_at'] = now()
@@ -430,6 +380,7 @@ def save_workflow(identifier: str, request: WorkflowInput):
                     'steps':[{'title':r['result']['region_label'],'detail':f"计算 {r['result']['evaluated_models']} 个候选",'run_id':r['id']} for r in runs],
                     'note':'各谱区独立搜索；化学解释需满足各自证据条件。',
                     'context_snapshot':{k:v for k,v in study.items() if k not in ('runs','workflows')}}
+        workflow['steps'].extend(decision_steps(study, runs))
         workflow['region_results'] = []
         for run in runs:
             result = run['result']

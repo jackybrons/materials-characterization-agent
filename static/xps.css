@@ -248,20 +248,6 @@ dialog .primary { width: 100%; margin-top: 20px; }
 .guide-list { padding-left: 20px; }
 .guide-list li { padding: 10px 0 10px 6px; }
 .guide-list p { font-size: 13px; margin-top: 5px; }
-.image-help { margin: 16px 0 !important; }
-#image-canvas { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); background: var(--bg); cursor: crosshair; }
-.image-calibration-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0; font-size: 12px; }
-.image-calibration-bar button { margin-left: auto; font-size: 12px; white-space: nowrap; }
-.pixel-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
-.pixel-fields label { font-size: 12px; }
-#digitized-preview { border-top: 1px solid var(--line); padding-top: 18px; margin-top: 20px; }
-#digitized-plot svg { width: 100%; display: block; }
-#digitized-summary { margin-top: 12px; font-size: 12px; }
-.original-image { display: block; max-width: 100%; height: auto; margin-top: 12px; }
-.digitization-details { margin-top: 18px; padding: 18px 20px; }
-.digitization-details summary { font-size: 13px; }
-.digitization-details p { font-size: 12px; color: var(--muted); margin-top: 10px; }
-.digitization-details pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .busy #auto-fit, .busy #automate, .busy #apply-hints { cursor: wait; }
 .busy .case-item, .busy .region-tabs button { pointer-events: none; opacity: .5; }
 .busy .status::before { animation: working 1.2s ease-in-out infinite alternate; }
@@ -598,3 +584,14 @@ dialog::backdrop { background: #202b4059; }
   .assistant-tabs{gap:24px}
   .topbar .actions{flex-wrap:wrap}
 }
+
+#survey-results section { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+#survey-results p, #survey-settings p { margin: 10px 0; line-height: 1.65; }
+#survey-results pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+#survey-results svg { display: block; width: 100%; max-width: 900px; }
+#survey-results .table-wrap { max-height: 320px; overflow: auto; }
+#search-results{overflow-wrap:anywhere}
+#search-results article{padding:12px 0;border-top:1px solid #ccd7dd}
+#search-results article p{white-space:pre-line}
+#search-results article button{display:block;margin-top:8px}
+#search-results details{margin:8px 0}

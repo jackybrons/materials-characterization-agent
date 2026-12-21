@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime, timezone
 
 import numpy as np
-from fastapi import APIRouter, HTTPException, File, UploadFile
+from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 from pydantic import Field
 
@@ -67,7 +67,7 @@ def import_bundle(request: BundleInput):
             region['spectra'][item.role] = descriptor
     study = {'id':uuid.uuid4().hex[:12], 'case_id':None, 'title':request.name, 'samples':samples,
              'relationships':[r.model_dump() for r in request.relationships], 'evidence':[],
-             'source_kind':'uploaded', 'scenario':'', 'question':'联合查看全谱与多窄谱，比较样品并核验分峰依据。',
+             'source_kind':'uploaded', 'scenario':'', 'question':'根据样品化学背景探索全谱中的候选峰组。' if not regions else '联合查看全谱与多窄谱，比较样品并核验分峰依据。',
              'source_note':'用户整组导入；文件映射经过确认，未知条件保留为未知。', 'notes':[],
              'labels':{r:s['name'] for r,s in roles.items()}, 'regions':list(regions.values()),
              'primary_region':next(iter(regions),None), 'surveys':surveys, 'historical_fits':[], 'runs':[],
@@ -100,6 +100,12 @@ def answer_evaluation(identifier: str, run_id: str, candidate_id: str, role: str
     if not fit.get('plot'):
         return {'status': 'unavailable', 'message': '当前候选求解失败，没有可比较的分峰曲线。'}
     region = run['request']['region']
+    if study.get('charbench'):
+        root = legacy.charbench.BANK/study['case_id']/'evaluator/truth'
+        target = legacy.read_json(root/'truth.json')['contract']['target']
+        return {'status':'compared','answer_type':'practice','source':'CharBench · 题级参考',
+                'target':target, 'rationale':(root/'rationale.md').read_text(encoding='utf8'),
+                'message':'参考解析用于复核推理，未经独立签核。通用峰组不自动对应模拟化学态。'}
     if study['source_kind'] == 'simulated':
         case = legacy.read_json(legacy.DATASET/'cases'/study['case_id']/'case.json')
         if region != case['primary_region']:
@@ -229,15 +235,10 @@ def plan_for_study(study):
         missing.append('已有 Cu 2p，未提供 Cu LMM；不能仅据此确认 Cu(0)/Cu(I) 的变化。')
     if 'ni2p' in keys and 'o1s' not in keys:
         missing.append('Ni 环境比较缺少 O 1s 配套谱，应补充后再核验羟基化解释。')
-    return {'regions':items, 'survey_roles':list(study.get('surveys', {})), 'missing_evidence':missing,
-            'note':'谱区根据导入时确认的映射组织；全谱用于概览，不从全谱伪造高分辨窄谱。'}
-
-
-@router.post('/image-panels')
-async def image_panels(file: UploadFile = File(...)):
-    from ..xps_digitize import detect_panels
-    from PIL import UnidentifiedImageError
-    try:
-        return detect_panels(await file.read())
-    except (ValueError, OSError, UnidentifiedImageError) as exc:
-        raise HTTPException(422, '无法识别图片，请选择 PNG/JPG；也可手动标定子图') from exc
+    from .evidence import oxygen_hypothesis
+    practice = study.get('charbench')
+    if practice:
+        missing.extend(practice.get('blocked',[]))
+        missing.extend('未取得 '+name for name in practice.get('unavailable',[]))
+    return {'practice':practice, 'oxygen':oxygen_hypothesis(study) if 'o1s' in keys else '', 'regions':items, 'survey_roles':list(study.get('surveys', {})), 'missing_evidence':missing,
+            'note':'谱区根据导入时确认的映射组织；仅有全谱时可探索分峰，化学态确认需独立窄谱和配套证据。'}

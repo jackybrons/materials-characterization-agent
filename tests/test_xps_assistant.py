@@ -8,6 +8,23 @@ from app.xps import assistant
 from tests.report_fixtures import llm_report
 
 
+def test_literature_scope_and_sources(client):
+    library = client.get('/api/xps/literature').json()
+    assert {k for r in library['rules'] for k in r['regions']} == set(assistant.REGIONS) | {'*'}
+    assert len({r['id'] for r in library['rules']}) == len(library['rules'])
+    assert all(v['region'] in assistant.REGIONS for v in library['values'])
+    cited = {s for r in library['rules'] for s in r['sources']} | {v['source'] for v in library['values']}
+    assert cited == set(library['sources'])
+    assert all(s['url'].startswith('https://') for s in library['sources'].values())
+    identifier = open_case(client, 'wzr-1-sno2-interface')
+    packet = assistant.evidence_packet(identifier, assistant.AssistantInput(region='o1s'))
+    refs = packet['literature']
+    assert {v['region'] for v in refs['values']} == {'o1s'}
+    assert {'oxygen-vacancy', 'charge-adc'} <= {r['id'] for r in refs['rules']}
+    assert 'tfSn' not in refs['sources']
+    assert not packet['expert_rules']
+
+
 def test_brief_preserves_requested_spectra_without_inventing_data(client):
     identifier = open_case(client, 'cu-evidence-limited-10')
     brief = {'task_id': 'XPS-CU-10', 'question': '空气暴露后是否出现更多一价铜？',
@@ -57,7 +74,7 @@ def test_deepseek_high_reasoning_snapshot_and_export(client, monkeypatch):
                            headers={'X-Deepseek-Key': 'test-key'})
     assert response.status_code == 200, response.text
     record = response.json()
-    assert captured['reasoning_effort'] == 'high'
+    assert captured['reasoning_effort'] == 'max'
     assert captured['thinking'] == {'type': 'enabled'}
     packet = json.loads(captured['messages'][1]['content'])['evidence']
     assert any('Cu LMM' in text for text in packet['plan']['missing_evidence'])

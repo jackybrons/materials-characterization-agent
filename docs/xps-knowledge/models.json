@@ -1,0 +1,221 @@
+{
+  "source": "app/xps_fitting.py#REGIONS",
+  "model": "generic",
+  "regions": {
+    "pb4f": {
+      "label": "Pb 4f",
+      "initial_centers_eV": [
+        136.8,
+        138.4,
+        139.3
+      ],
+      "center_bounds_eV": [
+        135,
+        141
+      ],
+      "split_eV": 4.86,
+      "secondary_to_primary_ratio": 0.75
+    },
+    "si2p": {
+      "label": "Si 2p",
+      "initial_centers_eV": [
+        99.23,
+        103.03
+      ],
+      "center_bounds_eV": [
+        97,
+        105
+      ],
+      "split_eV": 0.6,
+      "secondary_to_primary_ratio": 0.5
+    },
+    "sn3d": {
+      "label": "Sn 3d",
+      "initial_centers_eV": [
+        486.6,
+        487.5
+      ],
+      "center_bounds_eV": [
+        483,
+        490
+      ],
+      "split_eV": 8.41,
+      "secondary_to_primary_ratio": 0.6666666666666666
+    },
+    "i3d": {
+      "label": "I 3d",
+      "initial_centers_eV": [
+        619.2,
+        620.2
+      ],
+      "center_bounds_eV": [
+        615,
+        623
+      ],
+      "split_eV": 11.5,
+      "secondary_to_primary_ratio": 0.6666666666666666
+    },
+    "s2p": {
+      "label": "S 2p",
+      "initial_centers_eV": [
+        162,
+        164,
+        168
+      ],
+      "center_bounds_eV": [
+        158,
+        171
+      ],
+      "split_eV": 1.18,
+      "secondary_to_primary_ratio": 0.5
+    },
+    "p2p": {
+      "label": "P 2p",
+      "initial_centers_eV": [
+        132.5,
+        134
+      ],
+      "center_bounds_eV": [
+        128,
+        137
+      ],
+      "split_eV": 0.84,
+      "secondary_to_primary_ratio": 0.5
+    },
+    "o1s": {
+      "label": "O 1s",
+      "initial_centers_eV": [
+        530,
+        531.5,
+        533
+      ],
+      "center_bounds_eV": [
+        526,
+        537
+      ],
+      "split_eV": 0,
+      "secondary_to_primary_ratio": 0
+    },
+    "c1s": {
+      "label": "C 1s",
+      "initial_centers_eV": [
+        284.8,
+        286.3,
+        288.5
+      ],
+      "center_bounds_eV": [
+        281,
+        292
+      ],
+      "split_eV": 0,
+      "secondary_to_primary_ratio": 0
+    },
+    "p2s": {
+      "label": "P 2s",
+      "initial_centers_eV": [
+        185,
+        189
+      ],
+      "center_bounds_eV": [
+        180,
+        194
+      ],
+      "split_eV": 0,
+      "secondary_to_primary_ratio": 0
+    },
+    "s2s": {
+      "label": "S 2s",
+      "initial_centers_eV": [
+        229,
+        233
+      ],
+      "center_bounds_eV": [
+        225,
+        239
+      ],
+      "split_eV": 0,
+      "secondary_to_primary_ratio": 0
+    },
+    "cu2p": {
+      "label": "Cu 2p₃/₂",
+      "initial_centers_eV": [
+        932.6,
+        934.5
+      ],
+      "center_bounds_eV": [
+        929,
+        937
+      ],
+      "split_eV": 0,
+      "secondary_to_primary_ratio": 0
+    },
+    "culmm": {
+      "label": "Cu LMM",
+      "initial_centers_eV": [
+        568,
+        573
+      ],
+      "center_bounds_eV": [
+        560,
+        579
+      ],
+      "split_eV": 0,
+      "secondary_to_primary_ratio": 0
+    },
+    "fe2p": {
+      "label": "Fe 2p₃/₂ 与卫星",
+      "initial_centers_eV": [
+        709,
+        711,
+        719
+      ],
+      "center_bounds_eV": [
+        705,
+        723
+      ],
+      "split_eV": 0,
+      "secondary_to_primary_ratio": 0
+    },
+    "ni2p": {
+      "label": "Ni 2p₃/₂ 与卫星",
+      "initial_centers_eV": [
+        854,
+        856,
+        862
+      ],
+      "center_bounds_eV": [
+        850,
+        868
+      ],
+      "split_eV": 0,
+      "secondary_to_primary_ratio": 0
+    }
+  },
+  "reference_source": "datasets/xps/reference-models.json",
+  "reference_states": {
+    "culmm": [
+      "Cu(0)",
+      "Cu(I), Cu2O-like"
+    ],
+    "fe2p": [
+      "Fe(II), FeO-like",
+      "Fe(III), alpha-Fe2O3-like"
+    ],
+    "ni2p": [
+      "NiO, Ni(II)",
+      "Ni(OH)2, Ni(II)"
+    ],
+    "si2p": [
+      "Si(0) 型参考",
+      "Si(IV) 型参考"
+    ],
+    "cu2p-overlap": [
+      "Cu(0) 型",
+      "Cu(I) 型"
+    ],
+    "s2p-overlap": [
+      "示意环境 A",
+      "示意环境 B"
+    ]
+  }
+}

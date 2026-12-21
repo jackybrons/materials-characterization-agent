@@ -28,6 +28,54 @@ def claims_for(study, result, evidence, companion_results=None):
     return claims
 
 
+def oxygen_hypothesis(study):
+    context = ' '.join([study.get('title',''),study.get('scenario',''),
+                        *(s.get('composition') or '' for s in study.get('samples',[]))]).lower()
+    if 'pvk' in context:
+        return 'O 1s 三组分候选考虑基底 In–O。核实含铟基底、膜厚及 In 3d，纯膜参考不能替代配对样品证据。'
+    if any(k in context for k in ('sno2','sno₂','氧化锡')):
+        return 'O 1s 三组分候选考虑少量表面 Sn–OH 缺陷态。联合 Sn 3d、C 1s 排查吸附氧和有机残留，不能仅凭肩峰定性。'
+    return ''
+
+
+def apply_context(study, result):
+    hypothesis = oxygen_hypothesis(study)
+    if result['region']=='o1s' and hypothesis:
+        result['warnings'].insert(0,hypothesis)
+        if result.get('oxygen_checks'):
+            result['recommendations'].insert(0,'优先复核三组分方案，并用同条件双组分局部残差检验第三峰是否必要。')
+
+
+def decision_steps(study, runs):
+    plan = study.get('charbench')
+    if not plan:
+        return []
+    steps = [{'title':'选谱依据','detail':plan['reason']}]
+    steps.extend({'title':'交叉核验','detail':message} for message in plan['cross_checks'])
+    for message in plan['blocked']:
+        steps.append({'title':'质量核查','detail':message})
+    if 'Cu LMM' in plan['unavailable']:
+        conclusion = '证据不足。未取得 Cu LMM，Cu 2p 和 O 1s 无法确定一价铜份额变化的方向和幅度。'
+    elif any('Pb 4f target 未通过' in s for s in plan['blocked']):
+        obs = plan['observations']
+        conclusion = '证据不足。Pb 与 I 的弱信号不能证明整膜 Pb 减少或价态改变。'
+        if 'Pb 4f respot' in obs:
+            conclusion += '需多点复测确认空间代表性。'
+        if 'C 1s cap' in obs:
+            conclusion += '覆盖层可衰减下层信号，需结合裸膜和覆盖层参考，补测未覆盖位置。'
+    else:
+        conclusion = '仅报告可复核的谱学观察。未核验配套谱、参考及竞争解释前，化学变化方向和幅度待定。'
+    for run in runs:
+        result = run['result']
+        if result['region_label'] and result.get('recommended_id'):
+            fits = next(c['fits'] for c in result['candidates'] if c['id']==result['recommended_id'])
+            if all(r in fits for r in ('control','target')):
+                a,b = (max(fits[r]['groups'],key=lambda g:g['area']) for r in ('control','target'))
+                steps.append({'title':result['region_label']+' 最大面积峰组',
+                    'detail':f"主支中心 {a['center_eV']:.2f} → {b['center_eV']:.2f} eV，表观差 {b['center_eV']-a['center_eV']:+.2f} eV。未确认两峰同态，不能直接解释为化学位移。"})
+    return steps+[{'title':'结论边界','detail':conclusion}]
+
+
 def comparison_gate(study, region):
     if not study.get('relationships'):
         return False, '未确认配对关系'

@@ -15,5 +15,7 @@ from .xps.workbench import router as workbench_router
 app.include_router(workbench_router)
 from .xps.assistant import router as assistant_router
 app.include_router(assistant_router)
+from .xps.survey import router as survey_router
+app.include_router(survey_router)
 app.include_router(xps_page_router)
 app.mount('/static', StaticFiles(directory=ROOT / 'static'), name='static')

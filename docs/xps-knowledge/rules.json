@@ -1,0 +1,211 @@
+[
+  {
+    "id": "energy-reference",
+    "revision": 1,
+    "origin": "implemented",
+    "source": "app/xps/rules.py#evaluate_rules",
+    "scope": {
+      "region": "*"
+    },
+    "stage": "assignment",
+    "when": {
+      "energy_reference_status": [
+        "unknown",
+        "missing"
+      ]
+    },
+    "action": "request_reference",
+    "rationale": "能量参考未确认，绝对峰位归属需复核。"
+  },
+  {
+    "id": "fwhm-bounds",
+    "revision": 1,
+    "origin": "implemented",
+    "source": "app/xps/rules.py#evaluate_rules",
+    "scope": {
+      "region": "*"
+    },
+    "stage": "fit",
+    "when": {
+      "invalid_interval": "0 < fwhm_min < fwhm_max"
+    },
+    "action": "reject_constraints",
+    "rationale": "通用峰宽下限须为正且小于上限。"
+  },
+  {
+    "id": "generic-label",
+    "revision": 1,
+    "origin": "implemented",
+    "source": "app/xps_fitting.py",
+    "scope": {
+      "region": "*"
+    },
+    "stage": "assignment",
+    "when": {
+      "model": "generic"
+    },
+    "action": "keep_anonymous",
+    "rationale": "通用峰位和面积本身不能证明化学归属。"
+  },
+  {
+    "id": "reference-overlap",
+    "revision": 1,
+    "origin": "implemented",
+    "source": "app/xps_fitting.py",
+    "scope": {
+      "region": "*"
+    },
+    "stage": "comparison",
+    "when": {
+      "identifiable": false
+    },
+    "action": "withhold_state_fractions",
+    "rationale": "参考谱形完全重叠时，无法唯一确定比例及变化方向。"
+  },
+  {
+    "id": "acquisition-mismatch",
+    "revision": 1,
+    "origin": "implemented",
+    "source": "app/xps_fitting.py",
+    "scope": {
+      "region": "*"
+    },
+    "stage": "comparison",
+    "when": {
+      "roles": [
+        "control",
+        "target"
+      ],
+      "any_different": [
+        "pass_energy_eV",
+        "energy_step_eV"
+      ]
+    },
+    "action": "warn_comparability",
+    "rationale": "通能或步长不同，不能直接比较峰高、绝对面积和分辨率。"
+  },
+  {
+    "id": "cu-independent",
+    "revision": 1,
+    "origin": "implemented",
+    "source": "app/xps_fitting.py",
+    "scope": {
+      "region": "cu2p"
+    },
+    "stage": "assignment",
+    "when": {},
+    "action": "request_independent_evidence",
+    "rationale": "仅凭 Cu 2p₃/₂ 无法可靠区分金属铜和 Cu(I)。"
+  },
+  {
+    "id": "cu-lmm",
+    "revision": 1,
+    "origin": "implemented",
+    "source": "app/xps/workbench.py",
+    "scope": {
+      "region": "cu2p"
+    },
+    "stage": "planning",
+    "when": {
+      "missing_region": "culmm"
+    },
+    "action": "request_culmm",
+    "rationale": "缺少 Cu LMM，不能只用 Cu 2p 与 O 1s 确认 Cu(I) 增加。"
+  },
+  {
+    "id": "ni-oxygen",
+    "revision": 1,
+    "origin": "implemented",
+    "source": "app/xps/workbench.py",
+    "scope": {
+      "region": "ni2p"
+    },
+    "stage": "planning",
+    "when": {
+      "missing_region": "o1s"
+    },
+    "action": "request_o1s",
+    "rationale": "补充 O 1s，再核验羟基化解释。"
+  },
+  {
+    "id": "ni-valence",
+    "revision": 1,
+    "origin": "implemented",
+    "source": "app/xps_fitting.py",
+    "scope": {
+      "region": "ni2p"
+    },
+    "stage": "assignment",
+    "when": {
+      "environments": [
+        "NiO",
+        "Ni(OH)₂"
+      ]
+    },
+    "action": "avoid_valence_increase_claim",
+    "rationale": "这两种参考环境中的 Ni 均为 +2 价。"
+  },
+  {
+    "id": "o1s-align",
+    "revision": 1,
+    "origin": "illustrative",
+    "source": "tools/build_xps_expert_example.py",
+    "scope": {
+      "region": "o1s",
+      "case_id": "wzr-1-sno2-interface",
+      "role": "target"
+    },
+    "stage": "comparison",
+    "when": {
+      "same_spectrum": true,
+      "any_different": [
+        "energy_reference",
+        "window_eV",
+        "observation_points"
+      ]
+    },
+    "action": "refit_aligned",
+    "rationale": "先统一参考、窗口和观测点，再比较方案。",
+    "expert_question": "采用哪种能量参考和拟合窗口？",
+    "expert_decision": null
+  },
+  {
+    "id": "o1s-shoulder",
+    "revision": 1,
+    "origin": "illustrative",
+    "source": "tools/build_xps_expert_example.py",
+    "scope": {
+      "region": "o1s",
+      "case_id": "wzr-1-sno2-interface",
+      "role": "target"
+    },
+    "stage": "candidate_review",
+    "when": {
+      "component_count": 2,
+      "expert_observed_shoulder_residual": true
+    },
+    "action": "review_three_component_candidate",
+    "rationale": "核查背景、峰形与峰宽，再复核三组分候选。误差下降不足以证明新化学态。",
+    "expert_question": "肩峰在哪段能量区间？换背景后还存在吗？",
+    "expert_decision": null
+  },
+  {
+    "id": "o1s-label",
+    "revision": 1,
+    "origin": "illustrative",
+    "source": "tools/build_xps_expert_example.py",
+    "scope": {
+      "region": "o1s",
+      "case_id": "wzr-1-sno2-interface",
+      "role": "target"
+    },
+    "stage": "assignment",
+    "when": {
+      "independent_support": "unconfirmed"
+    },
+    "action": "keep_anonymous",
+    "rationale": "缺少样品组成或参考谱等支持时，保留匿名组分。",
+    "expert_question": "哪个证据支持该归属？请标出文件和位置。",
+    "expert_decision": null
+  }
+]

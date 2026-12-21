@@ -26,7 +26,7 @@ def fit_cached(solve, *args):
     # The call already identifies the actual background, shape, count and data.
     # Selection controls and explanatory notes cannot change a single-model fit.
     bounds = {k:v for k,v in args[5].items() if k in (
-        'centers', 'center_tolerance', 'fwhm_min', 'fwhm_max',
+        'centers', 'initial_centers', 'center_tolerance', 'fwhm_min', 'fwhm_max',
         'reference_width_min', 'reference_width_max')}
     cache_args[5] = bounds
     key = digest({'solver_version': 'bounded-ols-3', 'args': cache_args})

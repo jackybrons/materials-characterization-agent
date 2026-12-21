@@ -29,6 +29,26 @@ function request(method,url,body,headers={}){const id=++sequence;return new Prom
     await page.waitForFunction(()=>document.querySelector('#assistant-message').textContent.includes('任务已保存'));
     assert((await page.locator('#study-scenario').textContent()).includes('化学背景'));
     await page.locator('[data-assistant-tab="rules"]').click();
+    await page.locator('#literature > summary').click();
+    await page.locator('#literature-region').selectOption('o1s');
+    assert((await page.locator('#literature-content').innerText()).includes('氧空位'));
+    assert(await page.locator('#literature-content a[href*="121894"]').count());
+    await page.locator('#literature-region').selectOption('sn3d');
+    assert(!(await page.locator('#literature-content').innerText()).includes('氧空位'));
+    assert((await page.locator('#literature-content').innerText()).includes('486.6 eV'));
+    await page.route('**/literature/search',route=>route.fulfill({json:{
+      query:'SnO2 XPS',region:'sn3d',warnings:[],
+      sources:[{title:'Sn test',kind:'论文摘要',url:'https://openalex.org/W1',text:'Sn 486.6 eV'}],
+      drafts:[{source:0,quote:'Sn 486.6 eV',quantity:'center',value:486.6,title:'Sn',
+        applicability:'SnO2',action:'试用峰位',reference:'未知',constraints:{model:'generic',initial_centers:[486.6]}}]
+    }}));
+    await page.locator('#search-material').fill('SnO2');
+    await page.locator('#extract-papers').click();
+    await page.locator('[data-draft]').click();
+    assert.equal(await page.locator('#expert-rule-region').inputValue(),'sn3d');
+    assert.deepEqual(JSON.parse(await page.locator('#assistant-constraints').inputValue()).initial_centers,[486.6]);
+    assert.equal(await page.locator('#initial-centers').inputValue(),'');
+    await page.locator('#literature > summary').click();
     await page.locator('#expert-rule-title').fill('O 1s 背景比较');
     await page.locator('#expert-rule-region').selectOption('o1s');
     await page.locator('#expert-rule-scope').fill('当前氧化物配对样品');

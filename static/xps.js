@@ -53,6 +53,7 @@ function resetHints() { $('#hint-form').reset(); $('#hint-error').textContent=''
 function constraintsFromForm() {
   const values={background:$('#background').value,shape:$('#shape').value,model:$('#model').value,
     component_count:$('#component-count').value?Number($('#component-count').value):null,
+    initial_centers:$('#initial-centers').value.trim().split(/[,，;；\s]+/).filter(Boolean).map(Number),
     centers:$('#centers').value.trim()?$('#centers').value.trim().split(/[,，;；\s]+/).map(Number):[],
     fwhm_min:Number($('#fwhm-min').value),fwhm_max:Number($('#fwhm-max').value),
     reference_width_min:Number($('#reference-width-min').value),reference_width_max:Number($('#reference-width-max').value),
@@ -68,6 +69,7 @@ function fillConstraints(c={}) {
   resetHints();
   for(const [key,id] of Object.entries({background:'background',shape:'shape',model:'model',component_count:'component-count',fwhm_min:'fwhm-min',fwhm_max:'fwhm-max',reference_width_min:'reference-width-min',reference_width_max:'reference-width-max',center_tolerance:'center-tolerance',window_min:'window-min',window_max:'window-max',note:'hint-note'}))if(c[key]!==undefined && c[key]!==null)$('#'+id).value=c[key];
   $('#centers').value=(c.centers || []).join(', ');
+  $('#initial-centers').value=(c.initial_centers || []).join(', ');
   for(const role of ['control','target','reference'])$('#centers-'+role).value=(c.centers_by_role?.[role] || []).join(', ');
   for(const role of ['control','target','reference'])$('#shift-'+role).value=c.energy_shifts?.[role] || 0;
   for(const role of ['control','target'])$('#'+role+'-count').value=c.component_counts?.[role] || '';
@@ -75,7 +77,9 @@ function fillConstraints(c={}) {
 async function loadLibrary(){
   if(!catalogData)catalogData=await api('/api/xps/catalog');
   $('#experimental-count').textContent=catalogData.cases.filter(c=>c.source_kind==='experimental').length+' 组';
-  for(const type of ['experimental','simulated'])$('#'+type+'-list').innerHTML=catalogData.cases.filter(c=>c.source_kind===type).map(c=>`<button class="case-item" data-case="${esc(c.id)}" aria-current="${study?.case_id===c.id}">${esc(shortTitles[c.id] || c.title)}</button>`).join('');
+  const examples=[...catalogData.cases,...catalogData.practice];
+  $('#simulated-count').textContent=examples.filter(c=>c.source_kind==='simulated').length;
+  for(const type of ['experimental','simulated'])$('#'+type+'-list').innerHTML=examples.filter(c=>c.source_kind===type).map(c=>`<button class="case-item" data-case="${esc(c.id)}" aria-current="${study?.case_id===c.id}">${esc(shortTitles[c.id] || c.title)}</button>`).join('');
   const uploaded=(await api('/api/xps/studies')).filter(s=>!s.case_id);
   $('#uploaded-section').hidden=!uploaded.length;
   $('#uploaded-list').innerHTML=uploaded.map(s=>`<button class="case-item" data-study="${esc(s.id)}" aria-current="${study?.id===s.id}">${esc(s.title)}<span>${s.run_count}次分析</span></button>`).join('');
@@ -101,7 +105,13 @@ async function openStudy(id,automatic=true){
     $('#study-notes').innerHTML=[...study.notes,study.source_note].map(n=>`<li>${esc(n)}</li>`).join('');
     await loadLibrary();
     for(const selector of ['#narrow-workspace','#region-tabs','.workspace-grid'])$(selector).hidden=!study.regions.length;
-    if(!study.regions.length){activeRun=null;renderOverview();renderSurvey();status('已导入全谱；请补充独立采集的窄谱后再分峰。');}
+    $('#survey-results').hidden=!!study.regions.length;
+    $('#automate').textContent=study.charbench && !study.charbench.collected?'按计划取谱并分析 ↗':study.regions.length?'分析全部谱区 ↗':'全谱探索分峰 ↗';
+    if(!study.regions.length){
+      activeRun=null;renderOverview();renderSurvey();renderWorkflow();renderSurveyFit();
+      for(const id of ['export-md','export-json','export-csv'])$('#'+id).disabled=true;
+      status(study.charbench?'已载入两张全谱，请查看整组分析计划，可直接取谱并分析。':study.survey_fit?'已恢复全谱探索结果':'全谱已导入，可用研究助手中的连接设置配置密钥。');
+    }
     else await switchRegion(regionKey);
     if(window.loadAnalysisPlan)await window.loadAnalysisPlan();
     if(window.loadComparisons)await window.loadComparisons();
@@ -144,7 +154,7 @@ function render(){renderOverview();renderRoles();renderPlot();renderCandidates()
 function renderOverview(){
   const purposes={'wzr-1-sno2-interface':'比较普通 SnO₂ 与修饰 SnO₂，检查处理后哪些表面信号发生变化。','wzr-1-buried-pvk':'比较 PVK 对照与 Buried PVK，检查两份样品的表面信号有何不同。'};
   $('#task-purpose').textContent=purposes[study.case_id] || study.question || '对输入光谱提出分峰方案，并根据实验依据核对结果。';
-  const roles=[...new Set(study.regions.flatMap(r=>Object.keys(r.spectra)))];
+  const roles=[...new Set([...Object.keys(study.survey_curves),...study.regions.flatMap(r=>Object.keys(r.spectra))])];
   $('#sample-overview').innerHTML=roles.map(role=>{
     const regions=study.regions.filter(r=>r.spectra[role]);
     return `<div class="sample-card"><span class="sample-index">${role==='control'?'A':role==='target'?'B':'R'}</span><div><span class="sample-role">${esc(names[role])}</span><strong title="${esc(study.labels[role])}">${esc(sampleLabel(role))}</strong></div><span class="sample-count">${study.survey_curves?.[role]?'全谱 · ':''}${regions.length} 窄谱</span></div>`;
@@ -156,11 +166,21 @@ function renderWorkflow(){
   $('#workflow-panel').hidden=!workflow;
   if(!workflow)return;
   const base=`/api/xps/studies/${encodeURIComponent(study.id)}/workflows/${encodeURIComponent(workflow.id)}/export`;
-  $('#workflow-summary').innerHTML=`<p>已完成 ${workflow.run_ids.length} 个谱区 · 未完成 ${workflow.failures.length} 个 · 待核验 ${workflow.review_items.length} 项</p>${window.workflowTable?window.workflowTable(workflow):''}<details><summary>查看核验记录</summary><ul>${workflow.review_items.map(i=>`<li>${esc(i.region)}：${esc(i.message)}</li>`).join('')}</ul></details><p class="workflow-exports"><button type="button" id="export-workflow-report">生成并导出整组报告</button><a href="${base}?format=json">导出整组数据</a></p>`;
+  $('#workflow-summary').innerHTML=`<p>已完成 ${workflow.run_ids.length} 个谱区 · 未完成 ${workflow.failures.length} 个 · 待核验 ${workflow.review_items.length} 项</p>${study.charbench?workflow.steps.filter(s=>!s.run_id).map(s=>`<p><strong>${esc(s.title)}</strong> · ${esc(s.detail)}</p>`).join(''):''}${window.workflowTable?window.workflowTable(workflow):''}<details><summary>查看核验记录</summary><ul>${workflow.review_items.map(i=>`<li>${esc(i.region)}：${esc(i.message)}</li>`).join('')}</ul></details><p class="workflow-exports"><button type="button" id="export-workflow-report">生成并导出整组报告</button><a href="${base}?format=json">导出整组数据</a></p>`;
   $('#export-workflow-report').onclick=()=>window.generateStudyReport({workflowId:workflow.id,download:true});
 }
 async function runWorkflow(){
   if(busy || !study)return;
+  if(study.charbench && !study.charbench.collected){
+    const id=study.id;
+    setBusy(true);status('正在核对全谱，申请配对窄谱和补测…');
+    try{await api(`/api/xps/studies/${id}/collect`,{method:'POST'});}
+    catch(error){status(error.message,true);return;}
+    finally{setBusy(false);}
+    await openStudy(id,false);
+    if(!study.regions.length)return status('无可拟合的配对窄谱，请核对取谱记录。',true);
+  }
+  if(!study.regions.length)return runSurveyFit();
   workflowRunning=true;workflowStop=false;
   setBusy(true);status('正在按流程分析全部已提供谱区；候选比较可能需要几分钟…');
   try{
@@ -182,6 +202,7 @@ function renderRoles(){
   document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{selectedRole=b.dataset.role;renderRoles();renderPlot();renderInterpretation();renderSurvey();});
 }
 function renderPlot(){
+  if(!study.regions.length)return;
   if(!study)return;
   const comparisonKey=`${study.id}:${regionKey}:${selectedRole}:${activeRun?.id}:${modelIndex}`;
   if($('#comparison-result').dataset.selection!==comparisonKey){$('#comparison-result').innerHTML='';$('#comparison-result').dataset.selection=comparisonKey;}
@@ -231,6 +252,12 @@ function renderInterpretation(){
   let html=`<div class="result-heading"><span class="result-badge ${candidate.eligibility==='eligible'?'':'review'}">${label}</span><span>方案 ${modelIndex+1}</span></div>`;
   html+=`<p class="result-lead">${candidate.fits[selectedRole]?.groups.length || 0} 个峰组 · ${esc(names[selectedRole])}</p><p class="result-caption">${!result.recommended_id?'已显示当前候选数值结果；自动检查未全部通过，需复核。':recommended?'当前为推荐方案，参数与答案对比见左侧。':'当前为替代拟合方案。'}</p>`;
   html+=`<dl class="model-spec"><div><dt>背景</dt><dd>${esc(candidate.background)}</dd></div><div><dt>峰形</dt><dd>${esc(candidate.shape)}</dd></div>${Object.entries(candidate.component_counts).map(([r,n])=>`<div><dt>${esc(names[r] || r)}</dt><dd>${n} 峰组</dd></div>`).join('')}</dl>`;
+  const check=result.oxygen_checks?.[selectedRole];
+  if(check){
+    const hypothesis=result.warnings.find(w=>w.startsWith('O 1s 三组分候选'));
+    html+=`<div class="comparison">双组分 / 三组分局部 RMSE<strong>${number(check.local_rmse[0],1)} / ${number(check.local_rmse[1],1)}</strong><span>${check.window_eV.map(v=>number(v,2)).join('–')} eV · ${esc(check.background)} / ${esc(check.shape)}</span></div>`;
+    if(hypothesis)html+=`<p class="result-caption">${esc(hypothesis)}</p>`;
+  }
   if(result.identifiable===false)html+='<p class="result-alert">组分不可辨识</p>';
   const claims=(result.claims || []).filter(c=>c.candidate_ids?.includes(candidate.id));
   const supported=claims.filter(c=>c.status==='supported');
@@ -276,6 +303,7 @@ $('#use-reference').onclick=()=>{
   const split=catalogData.regions[regionKey].split,centers=[];
   for(const c of [...ref.peak_centers_eV].sort((a,b)=>a-b))if(!centers.some(p=>Math.abs(c-p)<.15 || (split && Math.abs(c-p-split)<.25)))centers.push(c);
   $('#model').value='generic';$('#shape').value='auto';$('#centers').value='';$('#component-count').value='';
+  $('#initial-centers').value='';
   $('#centers-'+ref.role).value=centers.map(c=>c.toFixed(4)).join(', ');$('#advanced').open=true;$('#expert-options').open=true;
   $('#hint-note').value=`由历史拟合 ${ref.fit_id} 的峰顶提出位置提示；化学归属待核验。`;
   if(ref.role!=='reference')$('#'+ref.role+'-count').value='';
@@ -287,10 +315,6 @@ function renderHistory(){
   document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>{activeRun=study.runs.find(r=>r.id===b.dataset.run);modelIndex=0;fillConstraints(activeRun.request.constraints);render();status('正在查看已保存的分析结果；修改提示后可再次拟合。');});
 }
 function renderSurvey(){
-  const digitized=currentRegion()?.spectra?.[selectedRole];
-  if(digitized?.digitization_id){$('#digitization-details').hidden=false;$('#original-spectrum-image').src=`/api/xps/digitizations/${digitized.digitization_id}/image`;$('#digitization-info').textContent=JSON.stringify(digitized.digitization,null,2);}
-  else $('#digitization-details').hidden=!study.digitization;
-  if(study.digitization){$('#original-spectrum-image').src=`/api/xps/studies/${study.id}/image`;$('#digitization-info').innerHTML=`<p>${esc(study.digitization.source_filename)} · ${study.digitization.image_width} × ${study.digitization.image_height}像素 · ${study.digitization.extracted_points}个提取点</p><p>${esc(study.digitization.method)}</p><p>${esc(study.digitization.limitations)}</p><pre>${esc(JSON.stringify(study.digitization.calibration,null,2))}</pre>`;}
   const curves=study.survey_curves;$('#survey-section').hidden=!Object.keys(curves).length;
   if(!Object.keys(curves).length)return;
   const curve=curves[selectedRole] || Object.values(curves)[0],width=Math.max(260,$('#survey-plot').clientWidth || 700);
@@ -310,7 +334,7 @@ $('#open-import').onclick=()=>$('#import-dialog').showModal();
 $('#import-target').onchange=()=>{if($('#import-target').files.length)$('#import-options').open=true;};
 $('#import-role').onchange=()=>{if($('#import-role').value==='target')$('#import-options').open=true;};$('#close-import').onclick=()=>$('#import-dialog').close();
 $('#import-form').onsubmit=async event=>{
-  event.preventDefault();if($('#input-kind').value==='image')return window.importXpsImage(event);
+  event.preventDefault();
   const button=event.submitter;button.disabled=true;$('#import-error').textContent='';
   try{const payload=new FormData(event.target);for(const key of ['pass_energy_control','pass_energy_target','target'])if(!payload.get(key) || (payload.get(key) instanceof File && !payload.get(key).name))payload.delete(key);
     const created=await prepareImportStudy(Boolean(payload.get('target')));

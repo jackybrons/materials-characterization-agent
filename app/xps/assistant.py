@@ -10,13 +10,43 @@ from fastapi.responses import Response
 from pydantic import Field, ValidationError
 
 from .. import xps_api as legacy
-from ..xps_fitting import REGIONS
+from ..xps_fitting import REGIONS, ROOT
 from .rounds import mutation_lock, repo
 from .schemas import StrictModel
+from . import discovery
 from .workbench import plan_for_study
 from .reporting import assemble_report, fitting_section
 
 router = APIRouter(prefix='/api/xps', tags=['XPS 专家与推理'])
+LITERATURE = json.loads((ROOT / 'datasets/xps/literature.json').read_text(encoding='utf-8'))
+
+
+@router.post('/literature/search')
+def search_literature(request: discovery.SearchRequest, x_deepseek_key: str | None = Header(default=None)):
+    if request.region not in REGIONS:
+        raise HTTPException(422, '请选择支持的窄谱区')
+    result = discovery.search(request, literature_for({request.region}))
+    if request.extract and result['sources']:
+        try:
+            answer, _ = deepseek_json(discovery.PROMPT, {
+                'query': result['query'], 'sources': result['sources']}, x_deepseek_key)
+            discovery.add_drafts(result, answer)
+        except HTTPException as exc:
+            result['warnings'].append(exc.detail)
+    return result
+
+
+@router.get('/literature')
+def literature():
+    return LITERATURE
+
+
+def literature_for(regions):
+    rules = [r for r in LITERATURE['rules'] if '*' in r['regions'] or regions.intersection(r['regions'])]
+    values = [v for v in LITERATURE['values'] if v['region'] in regions]
+    cited = {s for r in rules for s in r['sources']} | {v['source'] for v in values}
+    return {**LITERATURE, 'rules': rules, 'values': values,
+            'sources': {k: v for k, v in LITERATURE['sources'].items() if k in cited}}
 
 
 class TaskBrief(StrictModel):
@@ -83,7 +113,7 @@ def save_rule(identifier: str, request: ExpertRule):
 @router.get('/assistant/status')
 def assistant_status():
     return {'configured': bool(os.environ.get('DEEPSEEK_API_KEY')),
-            'model': os.environ.get('DEEPSEEK_MODEL', 'deepseek-v4-pro'), 'reasoning_effort': 'high'}
+            'model': os.environ.get('DEEPSEEK_MODEL', 'deepseek-v4-pro'), 'reasoning_effort': 'max'}
 
 
 class AssistantInput(StrictModel):
@@ -145,10 +175,18 @@ def evidence_packet(identifier, request, *, study=None, runs=None):
                 for role, desc in r['spectra'].items()}} for r in study['regions']],
             'relationships': study.get('relationships', []), 'evidence': study.get('evidence', []),
             'plan': plan_for_study(study), 'runs': summaries,
+            'literature': literature_for({request.region} if request.region else {r['key'] for r in study['regions']}),
             'expert_rules': list_rules(request.region), 'instruction': request.instruction}
 
 
 SYSTEM = '''你是 XPS 分析助手。仅依据输入中实际存在的谱区、数值拟合和证据作答。
+按 plan.practice 的取谱目的、全谱筛查、实际取得的窄谱和补测联合判断。未取得的证据不得补造。
+observations 为两端各10%点线性背景下的初筛，snr 为净峰高除以端点残差标准差。net_area 是净积分，不能当作原子百分比。
+先处理测点、膜层与检出异常，再核验能量参考和多峰同步错位。检查背景、双峰关系、峰宽与残差，比较可行的竞争解释。
+oxygen_checks 的局部区间按双组分残差选定，仅用于诊断。第三峰需独立物理依据。
+回答区分直接观察、模型解释与证据缺口。写明分母与单位，处理减对照，份额差用百分点。区分未分辨变化和证据不足，不能判方向时不填差值。
+literature 是按谱区检索的外部资料。先核对 when 中的材料和条件，未知时只提示复核。
+引用时注明资料标题和对应 URL。文献值不能充当样品实测值、专家确认或默认拟合约束。
 不能虚构峰位、分数、精度、文献来源或未采集的窄谱。全谱不能代替高分辨窄谱。
 Cu 2p 及 O 1s 不能单独区分 Cu(0)/Cu(I)；缺 Cu LMM 时明确不能确认一价铜增加。
 专家经验仅在其适用范围内作为候选约束，不是化学真值。未知能量参考不能自动设为 C 1s 284.8。
@@ -172,26 +210,11 @@ def ask_assistant(identifier: str, request: AssistantInput, x_deepseek_key: str 
 
 
 def generate_report(identifier, request, api_key=None, *, study=None, runs=None):
-    key = api_key or os.environ.get('DEEPSEEK_API_KEY')
-    if not key:
-        raise HTTPException(503, '请设置服务端 DEEPSEEK_API_KEY，或在界面输入本次会话的密钥')
     packet = evidence_packet(identifier, request, study=study, runs=runs)
-    model = assistant_status()['model']
-    payload = {'model': model, 'thinking': {'type': 'enabled'}, 'reasoning_effort': 'high',
-               'max_tokens': 16000, 'response_format': {'type': 'json_object'},
-               'messages': [{'role': 'system', 'content': SYSTEM}, {'role': 'user', 'content': json.dumps(
-                   {'evidence': packet, 'fixed_fitting_results': fitting_section(packet),
-                    'constraint_schema': legacy.Constraints.model_json_schema()}, ensure_ascii=False)}]}
+    answer, config = deepseek_json(SYSTEM, {
+        'evidence': packet, 'fixed_fitting_results': fitting_section(packet),
+        'constraint_schema': legacy.Constraints.model_json_schema()}, api_key)
     try:
-        with httpx.Client(timeout=240) as client:
-            response = client.post(os.environ.get('DEEPSEEK_BASE_URL', 'https://api.deepseek.com').rstrip('/')+'/chat/completions',
-                                   headers={'Authorization': 'Bearer '+key}, json=payload)
-        if response.status_code != 200:
-            raise HTTPException(502, f'DeepSeek 请求失败（HTTP {response.status_code}）；请检查密钥、模型和额度')
-        message = response.json()['choices'][0]
-        if message.get('finish_reason') != 'stop':
-            raise ValueError('模型输出未完整结束，请重试')
-        answer = json.loads(message['message']['content'])
         if not isinstance(answer, dict) or not isinstance(answer.get('summary'), str):
             raise ValueError('模型未返回要求的报告格式')
         constraints = answer.get('constraints')
@@ -201,12 +224,10 @@ def generate_report(identifier, request, api_key=None, *, study=None, runs=None)
         answer = {k: answer.get(k) for k in ('summary', 'constraints', 'rationale', 'missing_evidence',
                                           'question_answer', 'submission_answers')}
         answer['report_markdown'] = report
-    except httpx.RequestError as exc:
-        raise HTTPException(502, 'DeepSeek 连接失败或超时；本地拟合结果已保留') from exc
     except (ValueError, KeyError, TypeError, IndexError) as exc:
         raise HTTPException(502, 'DeepSeek 输出无法采用：'+str(exc)) from exc
     record = {'id': uuid.uuid4().hex, 'study_id': identifier, 'region': request.region,
-              'at': datetime.now(timezone.utc).isoformat(), 'model': model, 'reasoning_effort': 'high',
+              'at': datetime.now(timezone.utc).isoformat(), 'model': config['model'], 'reasoning_effort': config['reasoning_effort'],
               'input_snapshot': packet, 'answer': answer, 'status': 'awaiting_expert_review'}
     repo().put('assistant', record['id'], identifier, record)
     return record
@@ -224,7 +245,34 @@ def export_assistant(identifier: str, record_id: str):
     if not record or record['study_id'] != identifier:
         raise HTTPException(404, '报告不存在')
     content = (record['answer']['report_markdown']+'\n\n## 报告记录（待专家复核）\n\n'
-               +f'模型：{record["model"]}；推理：high；时间：{record["at"]}\n\n关联轮次：'
+               +f'模型：{record["model"]}；推理：{record["reasoning_effort"]}；时间：{record["at"]}\n\n关联轮次：'
                +'、'.join(r['id'] for r in record['input_snapshot']['runs']))
     return Response(content, media_type='text/markdown; charset=utf-8',
                     headers={'Content-Disposition': 'attachment; filename="xps-ai-report.md"'})
+
+
+def deepseek_json(system, content, api_key):
+    key = api_key or os.environ.get('DEEPSEEK_API_KEY')
+    if not key:
+        raise HTTPException(503, '请设置服务端 DEEPSEEK_API_KEY，或在界面输入本次会话的密钥')
+    config = assistant_status()
+    model = config['model']
+    payload = {'model': model, 'thinking': {'type': 'enabled'}, 'reasoning_effort': config['reasoning_effort'],
+               'max_tokens': 16000, 'response_format': {'type': 'json_object'},
+               'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': json.dumps(
+                   content, ensure_ascii=False)}]}
+    try:
+        with httpx.Client(timeout=240) as client:
+            response = client.post(os.environ.get('DEEPSEEK_BASE_URL', 'https://api.deepseek.com').rstrip('/')+'/chat/completions',
+                                   headers={'Authorization': 'Bearer '+key}, json=payload)
+        if response.status_code != 200:
+            raise HTTPException(502, f'DeepSeek 请求失败（HTTP {response.status_code}）；请检查密钥、模型和额度')
+        message = response.json()['choices'][0]
+        if message.get('finish_reason') != 'stop':
+            raise ValueError('模型输出未完整结束，请重试')
+        answer = json.loads(message['message']['content'])
+        return answer, config
+    except httpx.RequestError as exc:
+        raise HTTPException(502, 'DeepSeek 连接失败或超时；本地拟合结果已保留') from exc
+    except (ValueError, KeyError, TypeError, IndexError) as exc:
+        raise HTTPException(502, 'DeepSeek 输出无法采用：'+str(exc)) from exc
