@@ -27,6 +27,47 @@ def fitting_section(packet):
                 for m in item.get('segments',[item]):
                     lines.append(f"|{name}|{role}|{m['window_eV']}|{numeric(m['maximum_eV'])}|{numeric(m['snr'])}|{numeric(m['net_area'])}|")
         lines.append('')
+    selection = packet.get('study_selection')
+    if selection:
+        decision = selection['decision']
+        lines += ['### 整组分析方案', '', brief.get('question',''), '']
+        if decision['status']=='deferred':
+            return '\n'.join(lines+['专家暂缓判断 · '+decision['basis']])
+        if decision['status']=='accepted':
+            lines += ['专家已采纳 '+decision['proposal_id']+' · '+decision['basis'], '']
+        else:
+            lines += ['候选方案待专家选择。各方案独立解读，单谱拟合只用于诊断。','']
+        for plan in selection['proposals']:
+            lines += ['#### '+plan['id']+' · '+plan['title'], '', plan['rationale'], plan['conclusion'], '',
+                      '|谱区|能量参考|背景和峰形|指标|样品|结果|窗口 / eV|','|---|---|---|---|---|---|---|']
+            for part in plan['regions'].values():
+                for role, value in part['values'].items():
+                    label = packet['labels'].get(role,role)
+                    if isinstance(value,list):
+                        text = '、'.join(f"{g['label']} {numeric(g['center_eV'])} eV / {numeric(g['fraction'])}%" for g in value)
+                    else:
+                        text = f"{numeric(value)} {part['unit']}"
+                        if 'ranges' in part:
+                            text += '（'+' 至 '.join(map(numeric,part['ranges'][role]))+'）'
+                    axis = part['calibration']
+                    lines.append('|'+ '|'.join(map(cell,[part['label'],axis['method']+
+                        f" {axis['shifts'].get(role,0):+.3f} eV",part['background']+' / '+part['shape'],
+                        part['method'],label,text,part['window'].get(role)]))+'|')
+            lines.append('')
+            for part in plan['regions'].values():
+                if part['hypotheses']:
+                    lines.append('- '+part['label']+' 待核验解释 · '+' / '.join(part['hypotheses']))
+                if part['candidate_id']:
+                    diagnostics = '、'.join(f"{packet['labels'].get(r,r)} RMSE {numeric(m['rmse'])}，残差一阶相关 {numeric(m['lag1'])}"
+                                             for r,m in part['diagnostics'].items())
+                    lines.append(f"- {part['label']} {part['candidate_id']}，同窗 ΔAICc {numeric(part['delta_aicc'])}。{diagnostics}")
+            lines += ['',*dict.fromkeys(v['basis'] for v in plan['regions'].values()),'',
+                      *['- '+c for c in plan['checks']], '', '证据缺口', '', *['- '+g for g in plan['gaps']], '']
+            for row in plan['atomic_percent']:
+                lines.append(row['role']+' 所列元素归一原子百分比 · '+'、'.join(
+                    f'{e} {x:.2f}%' for e,x in row['percent'].items()))
+        if decision['status']=='accepted' or not packet['runs']:
+            return '\n'.join(lines)
     if not packet['runs']:
         lines += ['尚无已完成的窄谱分峰结果；当前报告仅能讨论已提供资料和证据缺口。', '']
     statuses = {'eligible': '拟合检查通过', 'review_required': '待复核', 'failed': '拟合失败'}
@@ -36,6 +77,21 @@ def fitting_section(packet):
         selected = next((c for c in run['candidates'] if c['id'] == run['selected_candidate_id']), None)
         lines += [f'### {result["region_label"]}', '', f'分析轮次：{run["id"]}',
                   f'选择候选：{run["selected_candidate_id"] or "无候选"}', '']
+        decision = result.get('decision', {})
+        status = {'accepted':'采纳候选', 'signal_only':'仅保留整体信号', 'deferred':'暂缓判断'}
+        lines += ['专家决策：'+status.get(decision.get('status'), '待选择'), decision.get('basis', ''), '']
+        lines += ['- '+step['title']+' · '+step['detail'] for step in result.get('path', [])]
+        lines.append('')
+        if decision.get('status') == 'signal_only':
+            for role, m in result['quality'].items():
+                if role in result.get('blocked_roles', []):
+                    continue
+                lines.append(f"- {packet['labels'].get(role,role)} 原始窗口 {m['window_eV']} eV，"
+                             f"表观峰顶 {numeric(m['maximum_eV'])} eV，线性扣背景净积分 {numeric(m['net_area'])} 强度·eV。")
+            lines.append('')
+            continue
+        if decision.get('status') == 'deferred':
+            continue
         if selected is None:
             lines += [result.get('no_recommendation_reason') or '本轮未得到可展示的候选。', '']
             continue
@@ -67,6 +123,8 @@ def fitting_section(packet):
         hints = run['request']['constraints']
         lines += ['', '#### 能量参考、约束与诊断', '']
         for role in selected['fits']:
+            if selected['fits'][role].get('hypotheses'):
+                lines.append(f"- {packet['labels'].get(role, role)} 候选环境假设 · " + '、'.join(selected['fits'][role]['hypotheses']))
             energy = samples.get(role, {}).get('energy_reference', {})
             window = selected['fits'][role].get('fit_window_eV')
             lines.append(f'- {packet["labels"].get(role, role)}能量参考：'
@@ -86,7 +144,7 @@ def fitting_section(packet):
         if result.get('comparison_limitation'):
             lines += ['- 配对比较限制：'+result['comparison_limitation']]
         lines += ['', '#### 配对信号变化', '']
-        if selected['id'] == result.get('recommended_id') and result.get('comparisons'):
+        if selected['id'] == result.get('analysis_id',result.get('recommended_id')) and result.get('comparisons'):
             lines += ['|组分|对照 / %|处理 / %|变化 / 百分点|', '|---|---:|---:|---:|']
             for comparison in result['comparisons']:
                 lines.append(f'|{cell(comparison["label"])}|{numeric(comparison["control_percent"], 2)}|'

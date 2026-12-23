@@ -12,10 +12,11 @@ import numpy as np
 from fastapi import APIRouter, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field, ConfigDict
-from .xps import charbench
+from .xps import charbench, workflow as xps_workflow
 from .xps.schemas import Sample, Relationship, Evidence
 from .xps.selection import digest
-from .xps.evidence import apply_context, decision_steps, claims_for, comparison_gate
+from .xps.evidence import comparison_gate
+from .xps.pipeline import selected_id
 
 from .xps_fitting import REGIONS, fit_region, parse_spectrum
 
@@ -210,14 +211,22 @@ async def import_curves(control: UploadFile = File(...), target: UploadFile | No
     return {'id': study['id']}
 
 
+class StatePrior(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False, extra='forbid', str_strip_whitespace=True)
+    name: str = Field(min_length=1)
+    center_eV: float
+    role: Literal['control', 'target', 'reference'] | None = None
+
+
 class Constraints(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False, extra='forbid')
-    background: Literal['auto', 'Linear', 'Shirley', 'Constant'] = 'auto'
+    background: Literal['auto', 'Linear', 'Shirley', 'Constant', 'Tougaard'] = 'auto'
     shape: Literal['auto', 'Gaussian', 'Pseudo-Voigt', 'Lorentzian'] = 'auto'
     model: Literal['auto', 'generic'] = 'auto'
     component_count: int | None = Field(default=None, ge=1, le=4)
     component_counts: dict[Literal['control', 'target', 'reference'], Annotated[int, Field(ge=1, le=4)]] = Field(default_factory=dict)
     centers: list[float] = Field(default_factory=list, max_length=4)
+    state_priors: list[StatePrior] = Field(default_factory=list, max_length=3)
     initial_centers: list[float] = Field(default_factory=list, max_length=4)
     centers_by_role: dict[Literal['control', 'target', 'reference'], Annotated[list[float], Field(max_length=4)]] = Field(default_factory=dict)
     center_tolerance: float = Field(default=.25, ge=.01, le=3)
@@ -261,14 +270,8 @@ def analyze_region(study, request):
     numeric = [v for v in [hints['window_min'], hints['window_max'], *hints['centers'],
         *[c for values in hints['centers_by_role'].values() for c in values], *hints['energy_shifts'].values()] if v is not None]
     if not np.isfinite(numeric).all(): raise HTTPException(422, '峰位、拟合窗口和能量校正必须是有限数值')
-    try: result = fit_region(region, spectra, hints)
+    try: result = xps_workflow.single(study,region,spectra,hints,fit_region)
     except ValueError as exc: raise HTTPException(422, str(exc)) from exc
-    apply_context(study, result)
-    comparable, reason = comparison_gate(study, region)
-    if not comparable:
-        result['comparisons'] = []
-        result['comparison_limitation'] = reason
-    result['claims'] = claims_for(study, result, study.get('evidence', []))
     if study['source_kind'] == 'experimental':
         result['warnings'].insert(0, '本组实验采用人工分峰作为测试答案；答案版本及数值差异见“答案对比”。')
     if study['source_kind'] == 'digitized':
@@ -286,67 +289,12 @@ def analyze_region(study, request):
 
 @router.post('/studies/{identifier}/automate')
 def automate(identifier: str):
-    """Execute the supplied narrow regions; never read evaluator labels or old fits."""
-    study = get_study(identifier)
-    if 'charbench' in study:
-        charbench.collect(study)
-    workflow_id = uuid.uuid4().hex[:12]
-    keys = [r['key'] for r in study['regions']]
-    # Main region first, then the supported companion evidence, then other scans.
-    priority = [study['primary_region']]
-    if 'cu2p' in keys: priority += ['cu2p', 'culmm']
-    if 'ni2p' in keys: priority += ['ni2p', 'o1s']
-    order = list(dict.fromkeys(k for k in priority + keys if k in keys))
-    steps = [
-        {'title': '整理输入', 'detail': f'使用已提供的{len(order)}个窄谱区；全谱保留作概览，不直接分峰。'},
-        {'title': '能量参考', 'detail': '保留输入能量轴，不自动将C 1s移到固定峰位；荷电参考由实验依据确认。'},
-        {'title': '选择模型', 'detail': '使用谱区声明的参考包络或元素峰组约束，比较背景、峰形与组分数。'},
-    ]
-    runs, reviews, failures = [], [], []
-    for key in order:
-        try:
-            run = analyze_region(study, AnalyzeRequest(region=key))
-        except HTTPException as exc:
-            if exc.status_code != 422: raise
-            failures.append({'region': key, 'reason': str(exc.detail)})
-            steps.append({'title': key, 'detail': f'未完成：{exc.detail}'})
-            continue
-        run['workflow_id'] = workflow_id
-        result = run['result']
-        best = next((c for c in result['candidates'] if c['id'] == result.get('recommended_id')),None)
-        if best is None:
-            reviews.append({'region':key,'message':result['no_recommendation_reason']})
-            runs.append(run)
-            steps.append({'title':result['region_label'],'detail':'数值计算已记录，当前没有可正式推荐的模型','run_id':run['id']})
-            continue
-        issues = list(result['warnings'])
-        for role, fit in best['fits'].items():
-            issues.extend(f'{study["labels"].get(role, role)}：{w}' for w in fit['warnings'])
-            if abs(fit['metrics']['residual_lag1']) > .4:
-                issues.append(f'{study["labels"].get(role, role)}：残差有连续结构，需检查背景、卫星峰或参考峰形。')
-        alternatives = [c for c in result['model_overview'] if c['delta_aicc'] is not None and c['delta_aicc'] <= 10]
-        if result['identifiable'] is not False and any(c['component_counts'] != best['component_counts'] for c in alternatives):
-            issues.append('相近候选给出不同组分数，需要独立化学证据帮助选择。')
-        reviews.extend({'region': key, 'message': w} for w in dict.fromkeys(issues))
-        steps.append({'title': result['region_label'],
-                      'detail': f'比较{result["evaluated_models"]}个候选，首选{best["background"]}背景、{best["shape"]}峰形。',
-                      'run_id': run['id']})
-        runs.append(run)
-    if 'cu2p' in keys and 'culmm' not in keys:
-        reviews.append({'region': 'cu2p', 'message': '缺少Cu LMM窄谱，不能确认Cu(I)增加。'})
-    if 'ni2p' in keys:
-        reviews.append({'region': 'ni2p', 'message': 'NiO和Ni(OH)₂中的Ni均为+2价；结合O 1s核对环境变化，不自动判定价态升高。'})
-    steps.append({'title': '结果复核', 'detail': '保留候选、残差与约束；逐谱区报告窗口面积份额，不跨元素直接换算含量。'})
-    workflow = {'id': workflow_id, 'at': datetime.now(timezone.utc).isoformat(),
-                'status': ('partial' if runs else 'failed') if failures or any(r['result']['computation_status']=='partial' for r in runs) else 'completed', 'region_order': order,
-                'run_ids': [r['id'] for r in runs], 'steps': steps,
-                'review_items': reviews, 'failures': failures,
-                'note': '自动执行分峰流程已结束；完成不等于化学归属已验证。能量参考与化学态归属仍需实验依据。'}
-    workflow['steps'].extend(decision_steps(study, runs))
-    study['runs'].extend(runs)
-    study.setdefault('workflows', []).append(workflow)
-    save(study)
-    return {'workflow': workflow, 'runs': runs}
+    return xps_workflow.execute(get_study(identifier))
+
+
+@router.post('/studies/{identifier}/workflows/{workflow_id}/decision')
+def choose_proposal(identifier: str, workflow_id: str, request: xps_workflow.Choice):
+    return xps_workflow.decide(get_study(identifier),workflow_id,request)
 
 
 @router.get('/studies/{identifier}/workflows/{workflow_id}/export')
@@ -406,8 +354,11 @@ def export(identifier: str, format: Literal['json', 'md', 'csv'] = 'json', run_i
                                  x_deepseek_key, study=study, runs=[run])
         return export_assistant(identifier, record['id'])
     if format == 'csv':
-        candidate = next((c for c in run['result']['candidates'] if c['id'] == candidate_id), None) if candidate_id else run['result']['candidates'][0]
-        if candidate is None or role not in candidate['fits']: raise HTTPException(422, '候选或样品不存在')
+        chosen = candidate_id or selected_id(run['result'])
+        candidate = next((c for c in run['result']['candidates'] if c['id'] == chosen), None)
+        if not chosen and run['result'].get('decision', {}).get('status') == 'pending':
+            candidate = next(iter(run['result']['candidates']), None)
+        if candidate is None or not candidate['fits'].get(role, {}).get('plot'): raise HTTPException(422, '候选或样品不存在')
         plot = candidate['fits'][role]['plot']
         out = io.StringIO(); writer = csv.writer(out)
         writer.writerow(['binding_energy_eV', 'observed_intensity', 'fit_sum', 'background', 'residual']+

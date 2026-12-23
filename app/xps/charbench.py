@@ -3,24 +3,11 @@ import json
 
 import numpy as np
 
+from .diagnostics import measure, weak_signal
+from .planning import route, scan_key, screen_survey
 from ..xps_fitting import REGIONS, ROOT, parse_spectrum
 
 BANK = ROOT/'参考资料/CharBench/examples/xps-simu'
-# Primary, discriminating and supporting scans, in order of use.
-PATHS = {
-    '铅膜': ('Pb 4f|O 1s|C 1s', '核对 Pb 双支的不对称尾和损失结构，再用 O、C 排查吸附与封装残留。'),
-    '铁': ('Fe 2p|O 1s|C 1s', '联合检查两支多重态和卫星，通用峰组不能代替完整价态包络。'),
-    '钌': ('Ru 3p3/2|Au 4f|Ru 3d + C 1s|O 1s', '用接地 Au 检查漂移，独立 Ru 3p 复核 Ru 3d 与碳重叠，氧增强不能单独证明氧化。'),
-    '铜': ('Cu LMM|Cu 2p3/2|O 1s|C 1s', 'Cu 2p 检查卫星，区分金属与一价铜需 Cu LMM 线形和可区分的参考包络。'),
-    '镍': ('Ni 2p3/2 and satellites|O 1s|C 1s', '比较 Ni 主峰与卫星、O 1s 和含碳残留。羟基化不等于价态升高。'),
-    '硫': ('S 2p|O 1s|C 1s', '约束硫双峰，比较氧标记是否同步出现偏移副峰，排除差分荷电后再判断新环境。'),
-    '还原态铅': ('Pb 4f|Pb 4f repeat|Pb 4f fresh', '同点复测检查束流损伤，新点检查空间离散性。实测差别不能直接归因于工艺。'),
-    '钴': ('Co 2p|Fe 2p', '对照两种激发源，区分结合能固定的光电子峰与动能固定的 Auger 干扰，并核对铁信号。'),
-    '氧化锡': ('O 1s|Sn 3d|Si 2p|C 1s', '结合 Sn、Si 的相对衰减和裸基底、残留参考，区分膜量与表面含氧环境变化。'),
-    'Pb': ('Pb 4f|I 3d', '先检验 Pb 与 I 是否共同衰减。未检出时暂停价态定量，核对测点、覆盖层和基底。'),
-    '锌': ('Zn LMM|Zn 2p3/2|VB|C 1s', '用费米边核对基底零点，核验颗粒独立荷电。同态 Zn 2p 结合能与 LMM 动能之和用于归属，份额需可区分的 LMM 包络。'),
-}
-KEYS = {'Cu 2p3/2':'cu2p', 'Ni 2p3/2 and satellites':'ni2p', 'Ru 3p3/2':'ru3p', 'Zn 2p3/2':'zn2p'}
 
 
 def read(path):
@@ -32,17 +19,6 @@ def catalog():
              'source_kind':'simulated'} for p in sorted(BANK.glob('H*/agent/input.json'))]
 
 
-def route(problem):
-    scans, reason = next(v for k,v in PATHS.items() if k in problem['question'])
-    names = scans.split('|')
-    for clue, extra in [('校准记录',['Instrument calibration']), ('电荷中和',['S 2p-repeat','O 1s-repeat']),
-                        ('出射角',['Sn 3d angle','Si 2p angle']), ('另一位置',['Sn 3d','Pb 4f respot','I 3d respot']),
-                        ('厚有机层',['C 1s','Pb 4f bare','I 3d bare','C 1s cap'])]:
-        if clue in problem['scenario']:
-            names.extend(extra)
-    return names, reason
-
-
 def start(case):
     problem = read(BANK/case/'agent/input.json')
     names, reason = route(problem)
@@ -50,16 +26,7 @@ def start(case):
     survey = {}
     for role,file in problem['initial_files'].items():
         curve = parse_spectrum((BANK/case/'agent'/file).read_bytes())
-        x = np.asarray(curve['x'])
-        survey[role] = {}
-        for name in names:
-            spec = REGIONS.get(KEYS.get(name,name.lower().replace(' ','')))
-            if not spec:
-                continue
-            lo,hi = spec['bounds']
-            mask = (x>=lo-5) & (x<=hi+spec['split']+5)
-            if mask.sum() >= 10:
-                survey[role][name] = measure({k:np.asarray(v)[mask] for k,v in curve.items()})
+        survey[role] = screen_survey(curve, names)
     return dict(title=case+' · '+problem['question'], source_kind='simulated', **problem,
                 labels=labels, samples=[dict(role=r, id=case+r, name=n, composition=problem['scenario'],
                     energy_reference={'status':'unknown','value':None}) for r,n in labels.items()],
@@ -70,24 +37,12 @@ def start(case):
                 charbench={'survey':survey,'requested':names,'reason':reason,'collected':False})
 
 
-def measure(curve):
-    x, y = (np.asarray(curve[k]) for k in ('x','y'))
-    n = max(3,len(x)//10)
-    edges = np.r_[0:n,len(x)-n:len(x)]
-    net = y - np.polyval(np.polyfit(x[edges], y[edges], 1), x)
-    noise = np.std(net[edges], ddof=1)
-    peak = int(np.argmax(net))
-    return {'window_eV':[float(x[0]),float(x[-1])], 'maximum_eV':float(x[peak]),
-            'snr':round(float(net[peak]/noise),2) if noise else None,
-            'net_area':float(np.trapezoid(net,x))}
-
-
 def cross_checks(obs):
     notes = []
     def shift(name):
         return obs[name]['target']['maximum_eV']-obs[name]['control']['maximum_eV']
 
-    if 'Pb 4f fresh' in obs and 'Pb 4f repeat' in obs:
+    if {'Pb 4f', 'Pb 4f fresh', 'Pb 4f repeat'} <= obs.keys():
         for role in ('control','target'):
             first = obs['Pb 4f'][role]
             repeat = obs['Pb 4f repeat'][role+'_repeat']
@@ -96,7 +51,8 @@ def cross_checks(obs):
                          f"起始曝光 {first['acquisition']['exposure_start']} → {repeat['acquisition']['exposure_start']} 时为 "
                          f"{first['low_side_percent']:.1f}% → {repeat['low_side_percent']:.1f}%。三个新点为 "
                          f"{min(fresh):.1f}%–{max(fresh):.1f}%。低能侧含主峰尾部，不能直接作为还原态含量。")
-        notes.append('两片首扫曝光不匹配。比较同曝光新点仍受测点差异和有限曝光影响，不能反推零剂量状态。')
+        if obs['Pb 4f']['target']['acquisition'].get('exposure_start')!=obs['Pb 4f']['control']['acquisition'].get('exposure_start'):
+            notes.append('两片首扫曝光不匹配。比较同曝光新点仍受测点差异和有限曝光影响，不能反推零剂量状态。')
     if 'Zn LMM' in obs and 'Zn 2p3/2' in obs and 'VB' in obs:
         edges = [obs['VB'][r]['edge_eV'] for r in ('control','target')]
         be, auger = shift('Zn 2p3/2'),shift('Zn LMM')
@@ -121,29 +77,50 @@ def cross_checks(obs):
     if 'Pb 4f respot' in obs and 'I 3d respot' in obs:
         notes.append('目标片换点后 Pb 4f、I 3d 的峰高信噪比分别为 '+
                      '、'.join(str(obs[k+' respot']['target_respot']['snr']) for k in ('Pb 4f','I 3d'))+'，对照原测点核查局部露底。')
+    for name in ('S 2p','O 1s'):
+        if name in obs and name+'-repeat' in obs:
+            a,b = (obs[name+suffix]['target'] for suffix in ('','-repeat'))
+            notes.append(f"{name} 处理中和条件 {a['acquisition'].get('neutralizer')} → {b['acquisition'].get('neutralizer')}，"
+                         f"净峰顶 {a['maximum_eV']:.2f} → {b['maximum_eV']:.2f} eV。需检验偏移肩峰是否随中和同步变化。")
+    for name in ('Co 2p','Fe 2p'):
+        if name in obs and 'target_mg' in obs[name]:
+            a,b = (obs[name][r] for r in ('target','target_mg'))
+            notes.append(f"{name} 处理样换源前后净峰顶为 {a['maximum_eV']:.2f} 和 {b['maximum_eV']:.2f} eV。"
+                         "峰顶一致仍需排查只在单一激发源下出现的叠加结构。")
+    for name in ('Pb 4f bare','I 3d bare','C 1s cap'):
+        if name in obs:
+            m = obs[name]['reference']
+            notes.append(f"{name} 独立参考峰顶 {m['maximum_eV']:.2f} eV，信噪比 {m['snr']}，不可替代处理片。")
     return notes
 
 
-def collect(study):
+def collect(study, names=None):
     plan = study['charbench']
-    if plan['collected']:
+    names = plan['requested'] if names is None else names
+    observations = plan.setdefault('observations', {})
+    missing = plan.setdefault('unavailable', [])
+    blocked = plan.setdefault('blocked', [])
+    pending = [n for n in names if n not in observations and n not in missing]
+    if not pending:
         return
     root = BANK/study['case_id']/'evaluator'
     available = read(root/'regions.json')
     info = read(root/'scan_info.json')
-    observations, missing, blocked = {}, [], []
-    for role, scans in plan['survey'].items():
-        for name, stats in scans.items():
-            if (stats['snr'] or 0) < 5:
-                blocked.append(f'全谱 {role} 的 {name} 信号不明确，须用窄谱核查，不据此判定缺失。')
-    for name in plan['requested']:
+    if not observations and not missing:
+        for role, scans in plan['survey'].items():
+            for name, stats in scans.items():
+                if weak_signal(stats):
+                    blocked.append(f'全谱 {role} 的 {name} 信号不明确，须用窄谱核查，不据此判定缺失。')
+    for name in pending:
         if name not in available:
             missing.append(name)
             continue
-        key = KEYS.get(name, name.lower().replace(' ',''))
+        key = scan_key(name)
         spectra = {}
         observations[name] = {}
         for role,file in available[name].items():
+            if not file.startswith('spectra/') or not file.endswith('.csv'):
+                raise ValueError('只允许领取测量谱')
             data = parse_spectrum((root/file).read_bytes())
             meta = info.get(file,{})
             acq = {k:meta[k] for k in ('pass_energy_eV','energy_step_eV','photon_energy_eV',
@@ -180,7 +157,7 @@ def collect(study):
                 stats['high_side_percent'] = fractions
             observations[name][role] = {**stats,'acquisition':acq,'file':file}
             if key in REGIONS and role in ('control','target'):
-                if (stats['snr'] or 0) < 5:
+                if weak_signal(stats):
                     blocked.append(f'{name} {role} 未通过检出筛查，暂停配对分峰与价态定量，核查测点与覆盖层。')
                     continue
                 spectra[role] = {'file':'evaluator/'+file,'acquisition':acq}
@@ -188,5 +165,5 @@ def collect(study):
             study['regions'].append({'key':key,'label':REGIONS[key]['label'],'spectra':spectra})
     study['primary_region'] = next((r['key'] for r in study['regions']), None)
     plan['cross_checks'] = cross_checks(observations)
-    plan.update(collected=True, observations=observations, unavailable=missing, blocked=blocked)
+    plan['collected'] = all(n in observations or n in missing for n in plan['requested'])
 

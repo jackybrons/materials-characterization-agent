@@ -55,19 +55,23 @@ $('#bundle-form').onsubmit=async event=>{
     $('#bundle-dialog').close();await openStudy(created.id,false);if(study?.id!==created.id)return;
     if(!created.region_count && $('#survey-key').value.trim())$('#deepseek-key').value=$('#survey-key').value.trim();
     $('#survey-key').value='';
+    if(!created.region_count && !$('#deepseek-key').value.trim() && $('#deepseek-status').dataset.configured!=='true'){
+      status('已完成本地全谱筛查。查看整组分析计划，核查建议补测的窄谱。');
+      return;
+    }
     await runWorkflow();
   }catch(error){$('#bundle-error').textContent=error.message;}finally{button.disabled=false;}
 };
 window.loadAnalysisPlan=async()=>{
   const plan=await api(`/api/xps/studies/${study.id}/plan`);
-  if(plan.practice)$('#analysis-plan').open=true;
+  $('#analysis-plan').open=Boolean(plan.practice || !study.regions.length);
   $('#plan-count').textContent=`${plan.survey_roles.length} 全谱 · ${plan.regions.length} 窄谱区`;
-  const p=plan.practice;
-  const preview=p?`<p>${esc(p.reason)}</p><p>申请谱区 · ${esc(p.requested.join('、'))}</p>
+  const p=plan.practice || plan.measurement_plan;
+  const preview=p?`<p>${esc(p.reason)}</p><p>${plan.practice?'申请':'建议核查'}谱区 · ${esc(p.requested.join('、') || '请确认材料组成')}</p>
     ${Object.entries(p.survey).map(([role,scans])=>`<p>${esc(names[role])}全谱峰高信噪比 · ${esc(Object.entries(scans).map(([name,m])=>name+' '+(m.snr??'—')).join(' / '))}</p>`).join('')}
     <p>以窗口两端各 10% 的采样点拟合线性背景。净峰高除以端点残差标准差低于 5 时需复核。该阈值仅用于筛查。</p>
     ${p.collected?`<details><summary>窄谱与补测记录 · 含窗口、信噪比、净积分和采集条件</summary><label>查看原谱<select id="practice-scan"><option value="">选择测量</option>${Object.entries(p.observations).flatMap(([name,roles])=>Object.keys(roles).map(role=>`<option value="${esc(new URLSearchParams({name,role}).toString())}">${esc(name)} · ${esc(names[role] || role)}</option>`)).join('')}</select></label><div id="practice-plot"></div><pre id="practice-info"></pre></details>`:''}`:'';
-  $('#plan-content').innerHTML=`${preview}<p>${esc(plan.oxygen || '')}</p><p>${esc(p?'补测单独核验，不并入主测点拟合。':plan.note)}</p><div class="table-wrap"><table><thead><tr><th>谱区</th><th>样品与点数</th><th>分析前待核对</th></tr></thead><tbody>${plan.regions.map(r=>`<tr><td>${esc(r.label)}</td><td>${r.samples.map(role=>`${esc(names[role])} ${r.points[role]} 点`).join(' / ')}</td><td>${r.review.map(esc).join('；') || '配对及能量参考已填写；仍需核验化学归属'}</td></tr>`).join('')}</tbody></table></div>${plan.missing_evidence.map(m=>`<p class="result-alert">${esc(m)}</p>`).join('')}`;
+  $('#plan-content').innerHTML=`${preview}<p>${esc(plan.oxygen || '')}</p><p>${esc(plan.practice?'补测单独核验，不并入主测点拟合。':plan.note)}</p><div class="table-wrap"><table><thead><tr><th>谱区</th><th>样品与点数</th><th>分析前待核对</th></tr></thead><tbody>${plan.regions.map(r=>`<tr><td>${esc(r.label)}</td><td>${r.samples.map(role=>`${esc(names[role])} ${r.points[role]} 点`).join(' / ')}</td><td>${r.review.map(esc).join('；') || '配对及能量参考已填写；仍需核验化学归属'}</td></tr>`).join('')}</tbody></table></div>${plan.missing_evidence.map(m=>`<p class="result-alert">${esc(m)}</p>`).join('')}`;
   if(p?.collected)$('#practice-scan').onchange=async event=>{
     const query=event.target.value, plot=$('#practice-plot'), info=$('#practice-info');
     plot.innerHTML='';info.textContent='';
@@ -81,11 +85,12 @@ window.loadAnalysisPlan=async()=>{
     }catch(error){info.textContent=error.message;}
   };
 };
-window.workflowTable=workflow=>`<div class="table-wrap"><table><thead><tr><th>谱区</th><th>推荐状态</th><th>样品</th><th>峰组数</th><th>R²</th><th>RMSE</th></tr></thead><tbody>${(workflow.region_results || []).map(r=>Object.entries(r.samples).length?Object.entries(r.samples).map(([role,m])=>`<tr><td>${esc(r.region)}</td><td>有合格推荐</td><td>${esc(names[role])}</td><td>${m.groups}</td><td>${number(m.r2,5)}</td><td>${compact(m.rmse)}</td></tr>`).join(''):`<tr><td>${esc(r.region)}</td><td colspan="5">无合格推荐：${esc(r.reason || '请查看候选诊断')}</td></tr>`).join('')}</tbody></table></div><p class="muted">各谱区独立拟合。表内误差描述曲线匹配，化学解释需结合配套谱区和已确认依据。</p>`;
+window.workflowTable=workflow=>`<div class="table-wrap"><table><thead><tr><th>谱区</th><th>推荐状态</th><th>样品</th><th>峰组数</th><th>R²</th><th>RMSE</th></tr></thead><tbody>${(workflow.region_results || []).map(r=>Object.entries(r.samples).length?Object.entries(r.samples).map(([role,m])=>`<tr><td>${esc(r.region)}</td><td>${esc(decisions[r.decision?.status] || '有合格推荐')}</td><td>${esc(names[role])}</td><td>${m.groups}</td><td>${number(m.r2,5)}</td><td>${compact(m.rmse)}</td></tr>`).join(''):`<tr><td>${esc(r.region)}</td><td colspan="5">${esc(decisions[r.decision?.status] && r.decision.status!=='pending'?decisions[r.decision.status]:'无合格推荐')} · ${esc(r.reason || '请查看候选诊断')}</td></tr>`).join('')}</tbody></table></div><p class="muted">各谱区独立拟合。表内误差描述曲线匹配，化学解释需结合配套谱区和已确认依据。</p>`;
 $('#compare-reference').onclick=async()=>{
   $('#comparison-error').textContent='';$('#comparison-result').innerHTML='';
   try{
-    if(!activeRun || !currentCandidate())throw new Error('请先完成当前谱区分析');
+    if(!activeRun)throw new Error('请先完成当前谱区分析');
+    if(!currentCandidate()?.fits[selectedRole]?.plot)throw new Error('请先在候选列表选一条当前样品的拟合曲线。查看对照不会改变整组决策。');
     const file=$('#comparison-file').files[0];if(!file)throw new Error('请选择同一观测谱的参考拟合 CSV');
     const result=await api(`/api/xps/studies/${study.id}/comparisons`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({run_id:activeRun.id,candidate_id:currentCandidate().id,role:selectedRole,filename:file.name,content:await file.text(),axis_offset_eV:Number($('#comparison-offset').value)})});
     showComparison(result);await window.loadComparisons();

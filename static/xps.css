@@ -181,7 +181,7 @@ details > summary { min-height: 28px; }
 .reference-panel select { font-size: 12px; }
 .reference-note-details { color: var(--muted); font-size: 12px; }
 .reference-note-details p { margin: 8px 0; }
-#use-reference { font-size: 12px; margin-top: 10px; }
+
 #reference-other-regions button { font-size: 12px; margin: 10px 6px 0 0; }
 .interpretation-panel > .panel-head { background: #f8fbfa; }
 .result-heading { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted); }
@@ -595,3 +595,22 @@ dialog::backdrop { background: #202b4059; }
 #search-results article p{white-space:pre-line}
 #search-results article button{display:block;margin-top:8px}
 #search-results details{margin:8px 0}
+
+#search-path, #decision-form { font-size: 13px; overflow-wrap: anywhere; }
+#search-path:not(:empty) { padding: 14px 18px 0; }
+#search-path summary, #test-answers > summary { font-weight: 600; color: var(--accent); cursor: pointer; }
+#search-path ol { padding-left: 20px; line-height: 1.65; }
+#search-path li { margin: 6px 0; }
+#decision-form { border-top: 1px solid var(--line); }
+#decision-form button { margin-top: 12px; }
+#candidate-list button { overflow-wrap: anywhere; }
+
+.flow-line { display:flex; align-items:center; flex-wrap:wrap; gap:10px 16px; margin:12px 0; font-size:13px; }
+.flow-line select,.flow-line input { max-width:100%; min-width:0; }
+.flow-line input[type=checkbox] { width:auto; vertical-align:middle; }
+.flow-line input:not([type=checkbox]) { flex:1 1 170px; }
+.plan-detail { border-block-start:1px solid #dbe4dc; padding:10px 0; }
+.plan-detail > summary { font-weight:600; color:#185749; cursor:pointer; }
+#workflow-summary { overflow-wrap:anywhere; min-width:0; }
+#workflow-summary pre { white-space:pre-wrap; max-height:360px; overflow:auto; }
+.workflow-exports { flex-wrap:wrap; }

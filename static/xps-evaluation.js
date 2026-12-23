@@ -5,6 +5,7 @@ function answerTable(title, rows) {
 }
 
 window.renderAnswerEvaluation=async()=>{
+  if(!$('#test-answers').open)return;
   const area=$('#answer-result'), select=$('#answer-reference'), candidate=currentCandidate();
   const available=refs.filter(r=>r.role===selectedRole);
   const optionsKey=JSON.stringify([study?.id,regionKey,selectedRole,available.map(r=>r.fit_id)]);
@@ -17,7 +18,7 @@ window.renderAnswerEvaluation=async()=>{
   const key=JSON.stringify([study?.id,regionKey,selectedRole,activeRun?.id,candidate?.id,select.value]);
   if(area.dataset.selection===key)return;
   area.dataset.selection=key;
-  if(!activeRun || !candidate){area.innerHTML='<p class="muted">请先运行分峰。</p>';return;}
+  if(!activeRun || !candidate?.fits[selectedRole]?.plot){area.innerHTML='<p class="muted">请先运行分峰。</p>';return;}
   area.innerHTML='<p class="muted">正在读取对应答案…</p>';
   const params=new URLSearchParams({run_id:activeRun.id,candidate_id:candidate.id,role:selectedRole});
   if(select.value)params.set('reference_id',select.value);
@@ -62,3 +63,9 @@ window.renderAnswerEvaluation=async()=>{
 };
 $('#answer-reference').onchange=()=>window.renderAnswerEvaluation();
 if(study && activeRun)window.renderAnswerEvaluation();
+
+$('#test-answers').ontoggle=async event=>{
+  if(!event.target.open)return;
+  try{await loadReferences();window.renderAnswerEvaluation();}
+  catch(error){$('#answer-result').textContent=error.message;}
+};

@@ -1,12 +1,13 @@
 """Conservative claims from explicit facts; absent facts stay unknown."""
+from math import isclose
 from .selection import digest
 
 
 def claims_for(study, result, evidence, companion_results=None):
     claims = []
-    selected = next((c for c in result['candidates'] if c['id'] == result.get('recommended_id')), None)
+    selected = next((c for c in result['candidates'] if c['id'] == result.get('analysis_id',result.get('recommended_id'))), None)
     if selected is None:
-        return [{'id': 'no-qualified-model', 'status':'insufficient', 'statement':result['no_recommendation_reason'], 'evidence_ids':[]}]
+        return [{'id': 'no-qualified-model', 'status':'insufficient', 'statement':result.get('no_recommendation_reason') or result['decision']['basis'], 'evidence_ids':[]}]
     for role, fit in selected['fits'].items():
         sample = next((s for s in study.get('samples', []) if s.get('role') == role), {})
         for i, group in enumerate(fit['groups']):
@@ -16,14 +17,25 @@ def claims_for(study, result, evidence, companion_results=None):
                           and (not e.get('candidate_ids') or selected['id'] in e['candidate_ids'])]
             calibrated = sample.get('energy_reference', {}).get('status') == 'known'
             missing_regions = sorted({r for e in applicable for r in e.get('required_regions', [])
-                                      if not (companion_results or {}).get(r, {}).get('evidence_supported')})
-            supported = bool(applicable and calibrated and not missing_regions and result.get('identifiable') is not False)
+                                      if not (companion_results or {}).get(r, {}).get('evidence_supported')
+                                      or role not in (companion_results or {}).get(r, {}).get('roles', [role])})
+            missing = []
+            if not applicable:
+                missing.append('适用的归属证据')
+            if not calibrated:
+                missing.append('已知能量参考')
+            if fit.get('eligibility', {}).get('status','eligible') != 'eligible':
+                missing.append('通过拟合诊断')
+            missing.extend('需质量合格且有支持证据的配套谱区：'+r for r in missing_regions)
+            missing.extend('缺少同一样品的 '+check['region']+'，需'+check['purpose']
+                           for check in result.get('companion_checks', []) if role in check['missing_roles'])
+            supported = not missing and result.get('identifiable') is not False
             claims.append({'id':digest([role, i, selected['id']])[:16], 'sample_id':sample.get('id'),
                            'region':result['region'], 'candidate_ids':[selected['id']],
                            'status':'unidentifiable' if result.get('identifiable') is False else 'supported' if supported else 'insufficient',
                            'statement': applicable[0]['statement'] if supported else f'{role}：匿名谱学组分 {i+1}；化学归属待核验',
                            'evidence_ids':[e['id'] for e in applicable],
-                           'missing':[] if supported else ['适用的归属证据和已知能量参考']+['需质量合格且有支持证据的配套谱区：'+r for r in missing_regions],
+                           'missing':missing,
                            'area_fraction_percent':group['fraction_percent']})
     return claims
 
@@ -49,7 +61,8 @@ def apply_context(study, result):
 def decision_steps(study, runs):
     plan = study.get('charbench')
     if not plan:
-        return []
+        return [{'title':r['result']['region_label']+' · '+step['title'], 'detail':step['detail']}
+                for r in runs for step in r['result'].get('path', []) if step['title'] in ('返回核查','结论复核')]
     steps = [{'title':'选谱依据','detail':plan['reason']}]
     steps.extend({'title':'交叉核验','detail':message} for message in plan['cross_checks'])
     for message in plan['blocked']:
@@ -67,8 +80,8 @@ def decision_steps(study, runs):
         conclusion = '仅报告可复核的谱学观察。未核验配套谱、参考及竞争解释前，化学变化方向和幅度待定。'
     for run in runs:
         result = run['result']
-        if result['region_label'] and result.get('recommended_id'):
-            fits = next(c['fits'] for c in result['candidates'] if c['id']==result['recommended_id'])
+        if result['region_label'] and result.get('analysis_id',result.get('recommended_id')):
+            fits = next(c['fits'] for c in result['candidates'] if c['id']==result.get('analysis_id',result['recommended_id']))
             if all(r in fits for r in ('control','target')):
                 a,b = (max(fits[r]['groups'],key=lambda g:g['area']) for r in ('control','target'))
                 steps.append({'title':result['region_label']+' 最大面积峰组',
@@ -77,6 +90,8 @@ def decision_steps(study, runs):
 
 
 def comparison_gate(study, region):
+    if not {'control','target'}.issubset(region['spectra']):
+        return False, '该谱区没有完整的对照与处理样品'
     if not study.get('relationships'):
         return False, '未确认配对关系'
     pair = [s for s in study.get('samples', []) if s.get('role') in ('control', 'target')]
@@ -86,4 +101,9 @@ def comparison_gate(study, region):
     for field in ('pass_energy_eV',):
         if any(s.get(field) is None for s in settings) or settings[0][field] != settings[1][field]:
             return False, '采集条件缺失或不一致'
+    for field in ('energy_step_eV', 'photon_energy_eV', 'emission_angle_from_normal_deg'):
+        a, b = (s.get(field) for s in settings)
+        if a is not None and b is not None and a != b and not (
+                isinstance(a, (float,int)) and isinstance(b, (float,int)) and isclose(a,b)):
+            return False, '采集步长、激发源或出射角不一致'
     return True, None

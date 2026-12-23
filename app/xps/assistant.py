@@ -15,6 +15,7 @@ from .rounds import mutation_lock, repo
 from .schemas import StrictModel
 from . import discovery
 from .workbench import plan_for_study
+from .pipeline import selected_id
 from .reporting import assemble_report, fitting_section
 
 router = APIRouter(prefix='/api/xps', tags=['XPS 专家与推理'])
@@ -127,12 +128,27 @@ class AssistantInput(StrictModel):
 def evidence_packet(identifier, request, *, study=None, runs=None):
     study = study if study is not None else legacy.get_study(identifier)
     runs = runs if runs is not None else study.get('runs', [])
+    selection = None
+    if not request.workflow_id and not request.region and not request.run_id and study.get('workflows'):
+        latest = study['workflows'][-1]
+        if latest.get('decision',{}).get('status') in ('accepted','deferred'):
+            request = request.model_copy(update={'workflow_id':latest['id']})
     if request.workflow_id:
         workflow = next((w for w in study.get('workflows', []) if w['id'] == request.workflow_id), None)
         if workflow is None:
             raise HTTPException(422, '整组分析记录不存在')
         runs = [r for r in runs if r['id'] in workflow['run_ids']]
         study = workflow.get('context_snapshot', study)
+        if 'proposals' in workflow:
+            decision = workflow['decision']
+            selection = dict(workflow_id=workflow['id'],decision=decision,
+                             proposals=workflow['proposals'] if decision['status']=='pending' else
+                             [p for p in workflow['proposals'] if p['id']==decision['proposal_id']])
+            if decision['status']!='pending':
+                if request.region or request.run_id or request.candidate_id:
+                    raise HTTPException(422,'整组决策和单轮候选需分别生成报告')
+                # The selected bundle already contains its parameters and observed quantities.
+                runs = []
     if request.candidate_id and not request.run_id:
         raise HTTPException(422, '指定候选时必须指定分析轮次')
     if request.run_id:
@@ -149,14 +165,23 @@ def evidence_packet(identifier, request, *, study=None, runs=None):
     summaries = []
     for run in runs:
         result = run['result']
-        selected = next((c for c in result['candidates'] if c['id'] == request.candidate_id), None) if request.candidate_id else next(
-            (c for c in result['candidates'] if c['id'] == result.get('recommended_id')),
-            next(iter(result['candidates']), None))
+        decision = result.get('decision', {}).get('status', 'pending')
+        if decision != 'pending' and request.candidate_id and request.candidate_id != selected_id(result):
+            raise HTTPException(422, '本轮已有专家决策，请在新轮次重新选择后生成报告')
+        chosen_id = request.candidate_id or selected_id(result)
+        selected = next((c for c in result['candidates'] if c['id'] == chosen_id), None)
         if request.candidate_id and selected is None:
             raise HTTPException(422, '该候选不属于所选轮次')
-        chosen = result['candidates'][:8]
+        if not selected and decision == 'pending':
+            review = result.get('review_ids', [])
+            selected = next((c for c in result['candidates'] if c['id'] in review), next(iter(result['candidates']), None))
+        chosen = result['candidates'][:8] if selected else []
         if selected and selected not in chosen:
             chosen = [*chosen[:7], selected]
+        if not selected or selected['id'] != selected_id(result):
+            result = {**result, 'claims':[], 'comparisons':[], 'evidence_status':'insufficient'}
+        if decision in ('signal_only','deferred'):
+            result = {**result, 'oxygen_checks':{}, 'recommended_id':None, 'shortlist':[], 'alternative_ids':[]}
         candidates = [{k: v for k, v in c.items() if k != 'fits'} | {
             'fits': {role: {k: v for k, v in f.items() if k != 'plot'} | {
                 'fit_window_eV': [min(f['plot']['x']), max(f['plot']['x'])] if f.get('plot') else None
@@ -174,12 +199,15 @@ def evidence_packet(identifier, request, *, study=None, runs=None):
                 role: {k: v for k, v in desc.items() if k not in ('data', 'original_content')}
                 for role, desc in r['spectra'].items()}} for r in study['regions']],
             'relationships': study.get('relationships', []), 'evidence': study.get('evidence', []),
-            'plan': plan_for_study(study), 'runs': summaries,
+            'plan': plan_for_study(study), 'runs': summaries, 'study_selection':selection,
             'literature': literature_for({request.region} if request.region else {r['key'] for r in study['regions']}),
             'expert_rules': list_rules(request.region), 'instruction': request.instruction}
 
 
 SYSTEM = '''你是 XPS 分析助手。仅依据输入中实际存在的谱区、数值拟合和证据作答。
+study_selection 为整组方案。只按已采纳方案中的指标和范围作答，暂缓时只写疑点与核查建议。
+待选时分列各方案，禁止把分开的方案拼成一项结论。observations_only 不能给出化学归属或变化方向。insufficient 表示判别证据不足，unresolved 表示所检指标未分辨出稳定变化。
+conditional_signal 限于结论明示的指标，禁止将信号指标改写为物种含量。joint.mode 为 contrast 时仅报告差谱变化，models 和 null 中的绝对份额不得作为结果。rejected_blank 和触界候选只供排错，禁止用于定量。
 按 plan.practice 的取谱目的、全谱筛查、实际取得的窄谱和补测联合判断。未取得的证据不得补造。
 observations 为两端各10%点线性背景下的初筛，snr 为净峰高除以端点残差标准差。net_area 是净积分，不能当作原子百分比。
 先处理测点、膜层与检出异常，再核验能量参考和多峰同步错位。检查背景、双峰关系、峰宽与残差，比较可行的竞争解释。
@@ -191,6 +219,9 @@ literature 是按谱区检索的外部资料。先核对 when 中的材料和条
 Cu 2p 及 O 1s 不能单独区分 Cu(0)/Cu(I)；缺 Cu LMM 时明确不能确认一价铜增加。
 专家经验仅在其适用范围内作为候选约束，不是化学真值。未知能量参考不能自动设为 C 1s 284.8。
 比较同谱区的配对条件，不跨独立计数尺度比较绝对强度。图片数字化不能恢复计数噪声。
+尊重 decision。pending 时仅作候选分析，accepted 以专家选定模型为准，专家选型不自动确认化学归属。
+signal_only 仅报告 quality 的原始窗口峰顶及净积分，deferred 只记录疑点和补测建议，两者禁止输出分峰比例。
+hypotheses 是候选环境先验。遵守 path 记录的定量边界和 companion_checks 的缺谱限制。
 数值引擎的 recommended_id 是拟合推荐；不能把低误差当作化学归属证据；无合格模型时明确写出。
 用中文输出 JSON 对象，字段：summary（简短结论）、constraints（可选的拟合约束对象）、
 rationale（建议依据）、missing_evidence（字符串列表）、question_answer（对 brief.question 的自然语言回答）、

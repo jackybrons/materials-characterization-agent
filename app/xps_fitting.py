@@ -7,15 +7,15 @@ envelopes can support state-template comparisons when they are distinguishable.
 import csv
 import copy
 import io
-import itertools
 import json
 from pathlib import Path
 
 import numpy as np
 from scipy import optimize, signal
-from .xps.diagnostics import aicc as compute_aicc, diagnose
+from .xps.diagnostics import aicc as compute_aicc, diagnose, measure, weak_signal
 from .xps.selection import select, digest
 from .xps.solver import fit_cached, Cancelled, fit_budget_context
+from .xps.space import build_space
 from .xps.search import search_models, BudgetExhausted
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -79,6 +79,16 @@ def area_peak(x, center, width, shape, mix):
 
 def background_coordinate(x, y, name):
     linear = (x-x[0])/(x[-1]-x[0])
+    if name == 'Tougaard':
+        # Finite-window 2-PIESCS, ascending binding energy, C in eV².
+        # Normalize the loss integral so its amplitude can be fitted.
+        step = np.median(np.diff(x))
+        if not np.allclose(np.diff(x), step, atol=1e-4):
+            raise ValueError('有限窗 Tougaard 需要等步长采样')
+        loss = x-x[0]
+        kernel = loss/(1643+loss**2)**2
+        integral = signal.fftconvolve(np.maximum(y,0), kernel)[:len(y)]
+        return np.maximum(integral,0)/max(float(integral[-1]),1e-15)
     if name != 'Shirley': return linear
     edge = max(3, len(y)//25)
     start, end = np.median(y[:edge]), np.median(y[-edge:])
@@ -106,7 +116,14 @@ def _solve_one(data, key, background, shape, count, hints, reference=None, subse
     base = bstart+(bend-bstart)*coord
     height = max(float(np.max(y-base)), .01)
     bounded_background = [bstart] if background == 'Constant' else [bstart, bend]
+    if background == 'Tougaard':
+        bounded_background[1] = max(0, bend-bstart)
     bcount = len(bounded_background)
+    def baseline_at(p, start):
+        if bcount == 1:
+            return np.full_like(x, p[start])
+        amplitude = p[start+1] if background == 'Tougaard' else p[start+1]-p[start]
+        return p[start]+amplitude*coord
     if reference:
         states = [reference['states'][i] for i in subset]
         def columns(shift, widths):
@@ -121,7 +138,7 @@ def _solve_one(data, key, background, shape, count, hints, reference=None, subse
             cols = columns(p[count], p[count+1:2*count+1])
             components = cols*p[:count, None]
             start = 2*count+1
-            baseline = np.full_like(x, p[start]) if bcount == 1 else p[start]+(p[start+1]-p[start])*coord
+            baseline = baseline_at(p,start)
             alpha = np.exp(-float(np.median(np.diff(x)))/p[-1])
             tail = p[-2]*signal.lfilter([1-alpha], [1, -alpha], components.sum(axis=0))
             return components, baseline+tail
@@ -159,7 +176,7 @@ def _solve_one(data, key, background, shape, count, hints, reference=None, subse
             components = np.array([p[i]*(peak(x, p[count+i], p[2*count+i], shape)+
                  spec['ratio']*peak(x, p[count+i]+spec['split'], p[2*count+i], shape)) for i in range(count)])
             start = 3*count
-            baseline = np.full_like(x, p[start]) if bcount == 1 else p[start]+(p[start+1]-p[start])*coord
+            baseline = baseline_at(p,start)
             return components, baseline
         seeds = [[height/count]*count+list(centers)+[w]*count+bounded_background
                  for w in hints.get('width_starts', [max(width_min+.01, min(1, width_max-.01)),
@@ -255,34 +272,35 @@ def fit_region(region, spectra, hints):
         raise ValueError('自定义峰位请先选择通用峰组模型；参考包络使用共同能量偏移')
     if hints.get('centers') and hints.get('component_count') and len(hints['centers']) != hints['component_count']:
         raise ValueError('专家峰位数量需要与组分数一致')
+    quality = {r: measure(data) for r, data in spectra.items()}
+    blocked = [r for r, stats in quality.items() if weak_signal(stats)]
+    warnings = [f'{r} 窄谱信号未通过初筛，暂停该样品分峰，核查原谱、测点和覆盖层。' for r in blocked]
     prepared = {}
     for role, data in spectra.items():
+        if role in blocked:
+            continue
         x, y = np.array(data['x'])+hints.get('energy_shifts', {}).get(role, 0), np.array(data['y'])
         selected = np.ones(len(x), dtype=bool)
         if hints.get('window_min') is not None: selected &= x >= hints['window_min']
         if hints.get('window_max') is not None: selected &= x <= hints['window_max']
         if selected.sum() < 30: raise ValueError(f'{role} 的拟合窗口内不足30个点')
         prepared[role] = {'x': x[selected].tolist(), 'y': y[selected].tolist()}
-    counts = [hints['component_count']] if hints.get('component_count') else [len(hints['centers'])] if hints.get('centers') else list(range(1, min(3, len(reference['states']) if reference else 3)+1))
-    role_centers = {role: hints.get('centers_by_role', {}).get(role) or hints.get('centers') or [] for role in prepared}
-    role_counts = {role: [hints['component_counts'][role]] if hints.get('component_counts', {}).get(role) else
-                   [len(role_centers[role])] if role_centers[role] else counts for role in prepared}
-    if reference and any(c > len(reference['states']) for cs in role_counts.values() for c in cs): raise ValueError('组分数超过所选参考模型的环境数量')
-    for role, centers in role_centers.items():
-        if len(hints.get('initial_centers', [])) > max(role_counts[role]):
-            raise ValueError(f'{role} 的初始峰位数量超过可搜索的峰组数')
-        if centers and any(c != len(centers) for c in role_counts[role]): raise ValueError('自定义峰位数量需要与该样品的组分数一致')
-    backgrounds = [hints['background']] if hints.get('background', 'auto') != 'auto' else ['Linear', 'Shirley', 'Constant']
-    shapes = [hints['shape']] if hints.get('shape', 'auto') != 'auto' else [reference['shape']] if reference else ['Pseudo-Voigt', 'Gaussian']
-    if reference and hints.get('shape', 'auto') != 'auto': raise ValueError('参考包络保留来源声明的峰形；更换峰形请切换通用峰组模型')
-    compared_roles = [r for r in prepared if r in ['control', 'target']] or list(prepared)
-    options = {}
-    for role in prepared:
-        options[role] = [(count, tuple(subset) if subset is not None else None)
-                         for count in role_counts[role]
-                         for subset in (itertools.combinations(range(len(reference['states'])), count) if reference else [None])]
-    specifications = list(itertools.product(range(len(backgrounds)), range(len(shapes)),
-                                           *(range(len(options[r])) for r in compared_roles)))
+    if not prepared:
+        return {'region':key, 'region_label':region['label'], 'quality':quality, 'blocked_roles':blocked,
+                'reference_model':None, 'reference_source':None, 'identifiable':None,
+                'evaluated_models':0, 'candidates':[], 'recommended_id':None, 'alternative_ids':[],
+                'computation_status':'partial', 'evidence_status':'insufficient',
+                'no_recommendation_reason':'窄谱信号未通过初筛，暂停分峰，建议核对原谱或复测。',
+                'model_space':{'constraints':hints}, 'model_overview':[],
+                'search':{'total':0,'computed':0,'uncomputed':0,'single_spectrum_fits':0,
+                          'optimization_starts':0,'stop_reason':'weak_signal'},
+                'warnings':warnings, 'comparisons':[], 'recommendations':['复测并检查测点与覆盖层'],
+                'selection_note':'仅保留原始观测'}
+    backgrounds, shapes, role_centers, options, specifications, space = build_space(
+        REGIONS[key], reference, prepared, hints)
+    compared_roles = space['compared_roles']
+    role_counts = {r: sorted({n for n, _ in choices}) for r, choices in options.items()}
+    priors = hints.get('state_priors', [])
     memo = {}
     single_fit_count = 0
     optimization_starts = 0
@@ -297,11 +315,17 @@ def fit_region(region, spectra, hints):
             raise BudgetExhausted()
         for role,j in needed:
             count, subset = options[role][j]
+            centers = role_centers[role]
+            if priors:
+                centers = sorted(priors[i]['center_eV'] for i in subset)
             try:
-                fit = _fit_one(prepared[role], key, bg, shape, count, {**hints, 'centers':role_centers[role]}, reference, subset)
+                fit = _fit_one(prepared[role], key, bg, shape, count, {**hints, 'centers':centers},
+                               reference, subset if reference else None)
             except (RuntimeError, FloatingPointError) as exc:
                 fit = {'metrics':{'aicc':None,'rmse':None,'r2':None,'attempts':[],'converged':False,'residual_lag1':0},
                        'eligibility':{'status':'failed','reasons':[str(exc)]},'warnings':[str(exc)],'groups':[],'plot':None}
+            if priors:
+                fit['hypotheses'] = [priors[i]['name'] for i in sorted(subset, key=lambda i: priors[i]['center_eV'])]
             memo[(bg,shape,role,j)] = fit
             single_fit_count += int(not fit.get('execution',{}).get('cache_hit',False))
             optimization_starts += fit.get('execution',{}).get('optimization_starts',len(fit['metrics']['attempts']))
@@ -317,13 +341,13 @@ def fit_region(region, spectra, hints):
                         if all(fits[r]['metrics']['aicc'] is not None for r in compared_roles) else None}
     candidate_models, search_statistics = search_models(specifications, evaluate)
     if not candidate_models:
-        return {'region':key,'region_label':region['label'],'reference_model':region.get('reference_model'),
+        return {'quality':quality,'blocked_roles':blocked,'region':key,'region_label':region['label'],'reference_model':region.get('reference_model'),
                 'reference_source':None,'identifiable':None,'evaluated_models':0,'candidates':[],
                 'recommended_id':None,'alternative_ids':[],'computation_status':'partial','evidence_status':'insufficient',
                 'no_recommendation_reason':'预算或中断发生在首个完整候选完成之前','model_overview':[],
-                'model_space':{'backgrounds':backgrounds,'shapes':shapes,'counts':role_counts,'constraints':hints,'reference_snapshot':reference},
+                'model_space':{'pruning':space,'backgrounds':backgrounds,'shapes':shapes,'counts':role_counts,'constraints':hints,'reference_snapshot':reference},
                 'search':{**search_statistics,'single_spectrum_fits':single_fit_count,'optimization_starts':optimization_starts},
-                'warnings':[],'comparisons':[],'recommendations':['增加计算预算或缩小本轮范围'],
+                'warnings':warnings,'comparisons':[],'recommendations':['增加计算预算或缩小本轮范围'],
                 'selection_note':'尚无可推荐候选'}
     recommended, alternative_ids = select(candidate_models)
     identifiable = None
@@ -334,6 +358,7 @@ def fit_region(region, spectra, hints):
         normalized = columns/np.maximum(np.linalg.norm(columns, axis=1)[:, None], 1e-12)
         identifiable = bool(np.linalg.matrix_rank(normalized, tol=1e-6) == len(reference['states']))
         if not identifiable:
+            alternative_ids = []
             for candidate in candidate_models:
                 for fit in candidate['fits'].values():
                     # The common signal is measurable; allocating it between
@@ -347,9 +372,8 @@ def fit_region(region, spectra, hints):
                         'fraction_percent': None, 'template_index': None}]
                     fit['plot']['components'] = [np.sum(fit['plot']['components'], axis=0).tolist()]
     best = candidate_models[0]
-    warnings = []
     oxygen_checks = {}
-    if key == 'o1s' and not reference:
+    if key == 'o1s' and not reference and not priors:
         # Compare on the same grid, background and shape, including independent references.
         for role, choices in options.items():
             pair = [memo.get((best['background'], best['shape'], role, choices.index((n, None))))
@@ -383,16 +407,7 @@ def fit_region(region, spectra, hints):
         warnings.append('对照与处理样品的通能或步长不同；峰高、绝对面积及分辨率不能直接比较。')
     if key == 'cu2p': warnings.append('Cu 2p₃/₂ 单独不能可靠区分铜金属与Cu(I)，需要 Cu LMM 或其他独立证据。')
     if key == 'ni2p': warnings.append('NiO与Ni(OH)₂参考中的Ni均为+2价；环境变化不能表述为Ni价态升高。')
-    plausible = [c for c in candidate_models if c['eligibility'] == 'eligible' and c['delta_aicc'] is not None and c['delta_aicc'] <= 10]
-    comparisons = []
-    if recommended and reference and identifiable and 'control' in best['fits'] and 'target' in best['fits']:
-        for index, state in enumerate(reference['states']):
-            def fraction(candidate, role):
-                return next((g['fraction_percent'] for g in candidate['fits'][role]['groups'] if g['template_index'] == index), 0.)
-            deltas = [fraction(c, 'target')-fraction(c, 'control') for c in plausible]
-            comparisons.append({'label': state['label'], 'control_percent': fraction(best, 'control'),
-                'target_percent': fraction(best, 'target'), 'delta_percentage_points': fraction(best, 'target')-fraction(best, 'control'),
-                'model_sensitivity_range_pp': [min(deltas), max(deltas)]})
+    comparisons = compare_fractions(candidate_models, recommended, reference, identifiable)
     recommendations = []
     if reference is None:
         recommendations.append('若已有独立依据，优先限定化学环境数量或一个可靠峰位，再检查残差与组分稳定性。')
@@ -401,11 +416,11 @@ def fit_region(region, spectra, hints):
     if any(abs(f['metrics']['residual_lag1']) > .4 for f in best['fits'].values()):
         recommendations.append('残差存在连续结构，建议检查背景、卫星峰或参考峰形，而非仅增加组分。')
     if not recommendations: recommendations.append('检查参考方式与残差；可限定背景模型，比较结论是否保持。')
-    return {'region': key, 'region_label': region['label'], 'reference_model': region.get('reference_model') if reference else None,
+    return {'quality':quality, 'blocked_roles':blocked, 'region': key, 'region_label': region['label'], 'reference_model': region.get('reference_model') if reference else None,
         'oxygen_checks':oxygen_checks, 'reference_source': reference.get('source') if reference else None, 'identifiable': identifiable,
         'evaluated_models': len(candidate_models), 'candidates': candidate_models,
         'recommended_id': recommended['id'] if recommended else None, 'alternative_ids': alternative_ids,
-        'computation_status': 'completed' if recommended and search_statistics['uncomputed']==0 else 'partial',
+        'computation_status': 'completed' if recommended and not blocked and search_statistics['uncomputed']==0 else 'partial',
         'evidence_status': 'insufficient',
         'no_recommendation_reason': None if recommended else '没有通过收敛、评分及复核检查的候选',
         'search': {**search_statistics,
@@ -413,7 +428,7 @@ def fit_region(region, spectra, hints):
                    'failed':sum(c['eligibility']=='failed' for c in candidate_models),
                    'review_required':sum(c['eligibility']=='review_required' for c in candidate_models),
                    'single_spectrum_fits':single_fit_count, 'optimization_starts':optimization_starts},
-        'model_space': {'region_model':REGIONS[key], 'backgrounds':backgrounds,'shapes':shapes,'counts':role_counts,
+        'model_space': {'pruning':space,'region_model':REGIONS[key], 'backgrounds':backgrounds,'shapes':shapes,'counts':role_counts,
                         'constraints':hints,'reference_snapshot':reference,
                         'solver':{'method':'trf','max_nfev':200,'loss':'linear','noise':'estimated Gaussian variance'},
                         'observation_digest':digest(prepared),
@@ -422,3 +437,18 @@ def fit_region(region, spectra, hints):
         'model_overview': [{k: c[k] for k in ['id', 'background', 'shape', 'component_count', 'component_counts', 'score', 'delta_aicc', 'eligibility', 'reasons']} for c in candidate_models],
         'warnings': warnings, 'comparisons': comparisons, 'recommendations': recommendations,
         'selection_note': '按配对样品AICc之和排序；不同拟合窗口的分数不能直接比较。面积是当前窗口扣背景后的谱学信号份额；模型敏感性范围不是置信区间。'}
+
+
+def compare_fractions(candidate_models, best, reference, identifiable):
+    plausible = [c for c in candidate_models if c['eligibility'] == 'eligible' and c['delta_aicc'] is not None
+                 and (c['delta_aicc'] <= 10 or c is best)]
+    comparisons = []
+    if best and reference and identifiable and 'control' in best['fits'] and 'target' in best['fits']:
+        for index, state in enumerate(reference['states']):
+            def fraction(candidate, role):
+                return next((g['fraction_percent'] for g in candidate['fits'][role]['groups'] if g['template_index'] == index), 0.)
+            deltas = [fraction(c, 'target')-fraction(c, 'control') for c in plausible]
+            comparisons.append({'label': state['label'], 'control_percent': fraction(best, 'control'),
+                'target_percent': fraction(best, 'target'), 'delta_percentage_points': fraction(best, 'target')-fraction(best, 'control'),
+                'model_sensitivity_range_pp': [min(deltas), max(deltas)]})
+    return comparisons

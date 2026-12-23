@@ -111,6 +111,7 @@ window.loadResearchAssistant=async()=>{
   if(study.id!==id)return;
   $('#task-brief').value=JSON.stringify(study.task_brief || {task_id:study.case_id || study.id,measurement_type:'XPS',scenario:study.scenario || '',question:study.question || '',measurement_notes:study.notes || [],initial_files:{},on_demand:'',submission:[]},null,2);
   syncBriefFields();
+  $('#deepseek-status').dataset.configured=String(config.configured);
   $('#deepseek-status').textContent=`${config.model} · ${config.reasoning_effort} · ${config.configured?'服务端密钥已配置':'输入密钥后可调用；未配置时仍可使用本地数值分峰'}`;
   expertRules=rules;assistantRecords=records;
   $('#expert-rule-region').innerHTML=Object.entries(catalogData.regions).map(([k,v])=>`<option value="${k}">${esc(v.label)}</option>`).join('');
@@ -173,7 +174,7 @@ async function askDeepSeek(whole, options={}){
   assistantMessage('DeepSeek 正在以 max 推理分析实际数据与专家意见，可能需要数分钟…');
   try{
     const headers={'Content-Type':'application/json'};if($('#deepseek-key').value)headers['X-Deepseek-Key']=$('#deepseek-key').value.trim();
-    const record=await api(`/api/xps/studies/${id}/assistant`,{method:'POST',headers,body:JSON.stringify({region:whole?null:key,run_id:whole?null:run,candidate_id:whole?null:currentCandidate()?.id,workflow_id:options.workflowId || null,instruction:$('#assistant-instruction').value})});
+    const record=await api(`/api/xps/studies/${id}/assistant`,{method:'POST',headers,body:JSON.stringify({region:whole?null:key,run_id:whole?null:run,candidate_id:whole?null:activeRun?.result.decision && activeRun.result.decision.status!=='pending'?activeRun.result.analysis_id:currentCandidate()?.id,workflow_id:options.workflowId || (whole && study.workflows?.at(-1)?.proposals?study.workflows.at(-1).id:null),instruction:$('#assistant-instruction').value})});
     if(study.id!==id)return;
     assistantRecords.push(record);$('#assistant-history').add(new Option(`${record.region || '整组'} · ${new Date(record.at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})}`,record.id));$('#assistant-history').value=record.id;
     showAssistant(record);assistantMessage(record.answer.summary+' 建议与报告已保存，待专家复核。');

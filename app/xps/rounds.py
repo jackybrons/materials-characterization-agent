@@ -5,6 +5,7 @@ import io
 import json
 import threading
 import uuid
+from typing import Literal
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
@@ -15,7 +16,8 @@ from pydantic import Field
 
 from .. import xps_api as legacy
 from ..xps_fitting import REGIONS, fit_region, parse_spectrum
-from .evidence import apply_context, decision_steps, claims_for, comparison_gate
+from .evidence import decision_steps
+from .pipeline import interpret, selected_id, region_summary
 from .repository import Repository
 from .schemas import Evidence, Sample, Relationship, SpectrumInput, StrictModel
 from .selection import digest
@@ -23,6 +25,8 @@ from .solver import Cancelled, cache_context, fit_budget_context
 from .rules import evaluate_rules
 from .references import reference_index
 from .search import SearchConfig, search_context
+from . import workflow as xps_workflow
+from .controller import NODES
 
 router = APIRouter(prefix='/api/xps', tags=['XPS 分析轮次'])
 executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix='xps-round')
@@ -162,18 +166,12 @@ def execute_round(record, repository, stop):
             result['reused_search_snapshot'] = copy.deepcopy(result.get('search',{}))
             result['search'] = {**result.get('search',{}),'single_spectrum_fits':0,'optimization_starts':0,
                                 'reuse_parent_id':record['parent_id']}
+            interpret(snapshot['study'], snapshot['region'], result, record['evidence_snapshot'],
+                      record.get('companion_snapshot'), (record.get('feedback') or {}).get('decision'))
         else:
-            result = fit_region(snapshot['region'], snapshot['spectra'], record['request']['constraints'])
-        if not record['progress'].get('interpretation_only'):
-            apply_context(snapshot['study'], result)
-        permitted, reason = comparison_gate(snapshot['study'], snapshot['region'])
-        if not permitted:
-            result['comparisons'] = []
-            result['comparison_limitation'] = reason
-        result['claims'] = claims_for(snapshot['study'], result, record['evidence_snapshot'], record.get('companion_snapshot'))
+            result = xps_workflow.single(snapshot['study'],snapshot['region'],snapshot['spectra'],
+                record['request']['constraints'],fit_region,record['evidence_snapshot'],record.get('companion_snapshot'))
         record['model_space_digest'] = digest(result['model_space'])
-        result['evidence_status'] = ('supported' if result['claims'] and all(c['status']=='supported' for c in result['claims']) else 'insufficient')
-        result['warnings'].append('AICc为本轮模型比较指标；采样相关性、边界和数据依赖背景会限制统计解释。')
         record['result'] = result
         record['status'] = 'partial' if stop.is_set() else result['computation_status']
         record['finished_at'] = now()
@@ -198,7 +196,7 @@ def execute_round(record, repository, stop):
         capacity.release()
 
 
-def queue_round(study, request, evidence=None, reuse=None, feedback=None):
+def queue_round(study, request, evidence=None, reuse=None, feedback=None, previous_runs=None):
     region = next((r for r in study['regions'] if r['key'] == request.region), None)
     if region is None or not region['spectra']:
         raise HTTPException(422, '请先导入并确认该谱区光谱')
@@ -232,18 +230,21 @@ def queue_round(study, request, evidence=None, reuse=None, feedback=None):
         record['reuse_result'] = copy.deepcopy(reuse)
     repository = repo()
     companion = {}
-    for previous in repository.list('round', study['id']):
-        old_result = previous.get('result')
-        if not old_result or not old_result.get('recommended_id'):
-            continue
+    # The study already contains committed results. Only inspect the latest
+    # matching round per companion, without loading all candidate plots again.
+    history = previous_runs if previous_runs is not None else study.get('runs', [])
+    for previous in reversed(history):
         key = previous['request']['region']
+        if key in companion or key == request.region:
+            continue
         current_region = next((r for r in study['regions'] if r['key']==key),None)
-        if current_region is None:
+        if not current_region or 'spectra' not in previous.get('input_snapshot', {}):
             continue
         current_curves = {r:d.get('data') or legacy.read_curve(study['case_id'],d) for r,d in current_region['spectra'].items()}
-        if digest(current_curves) == digest(previous['input_snapshot']['spectra']):
+        if current_curves == previous['input_snapshot']['spectra']:
+            old_result = previous['result']
             companion[key] = {'round_id':previous['id'], 'evidence_supported':old_result.get('evidence_status')=='supported',
-                              'candidate_id':old_result['recommended_id']}
+                              'candidate_id':selected_id(old_result), 'roles':list(current_curves)}
     record['companion_snapshot'] = companion
     if not capacity.acquire(blocking=False):
         raise HTTPException(429, '分析队列已满，请稍后重试')
@@ -283,7 +284,13 @@ def cancel_round(identifier: str):
     return {'id':identifier,'status':record['status'],'cancellation_requested':identifier in stops}
 
 
+class Decision(StrictModel):
+    status: Literal['accepted', 'signal_only', 'deferred']
+    candidate_id: str | None = None
+
+
 class FeedbackInput(StrictModel):
+    decision: Decision | None = None
     confirmed: bool = False
     basis: str = Field(min_length=1)
     constraints: legacy.Constraints | None = None
@@ -306,15 +313,31 @@ def feedback_round(identifier: str, request: FeedbackInput):
             study[key] = copy.deepcopy(current[key])
     evidence = parent['evidence_snapshot']+[e.model_dump() for e in request.evidence]
     constraints = request.constraints or legacy.Constraints(**parent['request']['constraints'])
-    unchanged = constraints.model_dump() == parent['request']['constraints']
+    unchanged = constraints == legacy.Constraints(**parent['request']['constraints'])
     search_changed = request.search is not None and request.search.model_dump() != parent.get('search_config',SearchConfig().model_dump())
-    feedback = {**request.model_dump(), 'id':uuid.uuid4().hex, 'parent_id':identifier,
+    decision = None
+    if request.decision:
+        if not unchanged or search_changed:
+            raise HTTPException(422, '重新搜索后再选择本轮候选')
+        decision = {**request.decision.model_dump(), 'basis':request.basis}
+        if decision['status'] == 'accepted':
+            chosen = next((c for c in parent['result']['candidates'] if c['id']==decision['candidate_id']), None)
+            if not chosen or chosen['eligibility'] != 'eligible':
+                raise HTTPException(422, '只能采纳本轮通过拟合诊断的候选')
+        elif decision['status'] == 'signal_only' and not (
+                set(parent['result'].get('quality', {}))-set(parent['result'].get('blocked_roles', []))):
+            raise HTTPException(422, '没有通过初筛的窗口，不能报告整体信号')
+        elif decision['candidate_id']:
+            raise HTTPException(422, '暂缓或仅保留整体信号时不能指定分峰候选')
+    elif unchanged and not search_changed:
+        decision = parent['result'].get('decision')
+    feedback = {**request.model_dump(), 'decision':decision, 'id':uuid.uuid4().hex, 'parent_id':identifier,
                 'impact':'interpretation_only' if unchanged and not search_changed else 'rerun_search_using_cache' if search_changed else 'refit_changed_models_using_cache',
                 'before':parent['request']['constraints'],'after':constraints.model_dump(),
                 'affected_candidate_ids':[c['id'] for c in parent['result']['candidates']]}
     return queue_round(study, RoundInput(region=parent['request']['region'],constraints=constraints,parent_id=identifier,
                                         search=request.search or SearchConfig(**parent.get('search_config', {}))),
-                       evidence=evidence,reuse=parent['result'] if unchanged and not search_changed else None,feedback=feedback)
+                       previous_runs=current['runs'],evidence=evidence,reuse=parent['result'] if unchanged and not search_changed else None,feedback=feedback)
 
 
 @router.get('/rounds/{identifier}/export')
@@ -333,9 +356,9 @@ def export_round(identifier: str, format: str = 'json', candidate_id: str | None
                                  x_deepseek_key, study=record['input_snapshot']['study'], runs=[run])
         return export_assistant(record['study_id'], report['id'])
     if format == 'csv':
-        selected = candidate_id or record['result']['recommended_id']
+        selected = candidate_id or selected_id(record['result'])
         candidate = next((c for c in record['result']['candidates'] if c['id']==selected),None)
-        if candidate is None or role not in candidate['fits']:
+        if candidate is None or not candidate['fits'].get(role, {}).get('plot'):
             raise HTTPException(422, '请选择有效候选和样品；本轮可能没有合格推荐')
         plot = candidate['fits'][role]['plot']
         out = io.StringIO()
@@ -370,6 +393,8 @@ def save_workflow(identifier: str, request: WorkflowInput):
             runs.append(run)
             reviews.extend({'region':record['request']['region'],'message':message}
                            for message in record['result']['warnings'])
+            reviews.extend({'region':record['request']['region'], 'message':item['detail']}
+                           for item in record['result'].get('path', []) if item['title']=='返回核查')
             if record['result'].get('comparison_limitation'):
                 reviews.append({'region':record['request']['region'],'message':record['result']['comparison_limitation']})
         keys = {r['request']['region'] for r in runs}
@@ -381,19 +406,78 @@ def save_workflow(identifier: str, request: WorkflowInput):
                     'note':'各谱区独立搜索；化学解释需满足各自证据条件。',
                     'context_snapshot':{k:v for k,v in study.items() if k not in ('runs','workflows')}}
         workflow['steps'].extend(decision_steps(study, runs))
-        workflow['region_results'] = []
-        for run in runs:
-            result = run['result']
-            best = next((c for c in result['candidates'] if c['id'] == result.get('recommended_id')), None)
-            workflow['region_results'].append({
-                'region':result['region_label'], 'run_id':run['id'],
-                'recommended':best is not None,
-                'reason':result.get('no_recommendation_reason') if best is None else None,
-                'samples':{role:{'groups':len(fit['groups']), 'r2':fit['metrics']['r2'],
-                                  'rmse':fit['metrics']['rmse']} for role,fit in (best or {}).get('fits',{}).items()},
-                'comparisons':result.get('comparisons',[]),
-                'comparison_limitation':result.get('comparison_limitation'),
-                'claims':result.get('claims',[])})
+        workflow['region_results'] = [region_summary(run) for run in runs]
         study.setdefault('workflows',[]).append(workflow)
         legacy.save(study)
         return {'workflow':workflow,'runs':runs}
+
+
+class StudySearch(StrictModel):
+    goal: Literal['auto','signal_only'] = 'auto'
+    constraints: dict[str,legacy.Constraints] = Field(default_factory=dict)
+    use_llm: bool = False
+
+
+@router.post('/studies/{identifier}/search')
+def start_search(identifier: str, request: StudySearch, x_deepseek_key: str | None = Header(default=None)):
+    study = legacy.get_study(identifier)
+    job = uuid.uuid4().hex
+    record = dict(id=job, study_id=identifier, owner=owner, status='queued')
+    storage = repo()
+    stop = threading.Event()
+
+    def check_stop(_=None):
+        if stop.is_set():
+            raise Cancelled()
+
+    def progress(node, key, steps):
+        check_stop()
+        record.update(status='running', node=node, title=NODES[node], region=key, steps=steps)
+        storage.put('study-search',job,identifier,record)
+
+    def work():
+        token = search_context.set((SearchConfig(),check_stop))
+        try:
+            batch = xps_workflow.execute(study, goal=request.goal, progress=progress,
+                adviser=xps_workflow.advise(x_deepseek_key) if request.use_llm else None,
+                constraints={k:v.model_dump() for k,v in request.constraints.items()})
+            record.update(status='completed', workflow_id=batch['workflow']['id'])
+        except Cancelled:
+            record.update(status='cancelled')
+        except Exception as exc:
+            record.update(status='failed',error=str(exc))
+        finally:
+            search_context.reset(token)
+            stops.pop(job,None)
+            capacity.release()
+            storage.put('study-search',job,identifier,record)
+
+    if not capacity.acquire(blocking=False):
+        raise HTTPException(429,'分析队列已满')
+    stops[job] = stop
+    try:
+        storage.put('study-search',job,identifier,record)
+        executor.submit(work)
+    except Exception:
+        capacity.release()
+        stops.pop(job,None)
+        raise
+    return {'id':job}
+
+
+@router.get('/search/{job}')
+def search_status(job: str):
+    record = repo().get('study-search',job)
+    if not record:
+        raise HTTPException(404,'整组分析不存在')
+    if record['status'] in ('queued','running') and record['owner']!=owner:
+        record.update(status='interrupted',error='服务重启，请重新分析')
+    return record
+
+
+@router.post('/search/{job}/cancel')
+def cancel_search(job: str):
+    state = search_status(job)
+    if job in stops:
+        stops[job].set()
+    return state

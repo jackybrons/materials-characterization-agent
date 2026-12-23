@@ -14,6 +14,9 @@ from .. import xps_api as legacy
 from ..xps_fitting import REGIONS, parse_spectrum
 from .schemas import StrictModel, Sample, Relationship
 from .rounds import repo
+from .pipeline import companion_rules, measurement_requests
+from .planning import route, scan_key, screen_survey
+from .diagnostics import measure, weak_signal
 
 router = APIRouter(prefix='/api/xps', tags=['XPS 整组分析'])
 
@@ -148,6 +151,8 @@ def compare_reference(identifier: str, request: ComparisonInput):
     if candidate is None or request.role not in candidate['fits']:
         raise HTTPException(422, '候选或样品不存在')
     plot = candidate['fits'][request.role]['plot']
+    if not plot:
+        raise HTTPException(422, '当前候选没有可比较的拟合曲线')
     try:
         rows = list(csv.DictReader(io.StringIO(request.content.lstrip('\ufeff'))))
         valid = [r for r in rows if r.get('fit_sum', '').strip()]
@@ -203,7 +208,7 @@ def analysis_plan(identifier: str):
 
 
 def plan_for_study(study):
-    items = []
+    items, missing = [], []
     for region in study['regions']:
         reasons = []
         roles = list(region['spectra'])
@@ -217,28 +222,41 @@ def plan_for_study(study):
             sample = next((s for s in study['samples'] if s['role'] == role), {})
             if sample.get('energy_reference', {}).get('status') != 'known':
                 reasons.append(f'{study["labels"].get(role, role)}：能量参考未确认')
+        checks = companion_rules(study, region)
+        missing.extend(measurement_requests(study, checks))
+        points = {}
+        for role, desc in region['spectra'].items():
+            curve = desc.get('data') or legacy.read_curve(study['case_id'], desc)
+            points[role] = len(curve['x'])
+            if weak_signal(measure(curve)):
+                reasons.append(f"{study['labels'].get(role,role)} 窄谱信号弱，核查原谱、测点和覆盖层")
         items.append({'key':region['key'], 'label':region['label'], 'samples':roles,
-                      'points':{r:len((desc.get('data') or legacy.read_curve(study['case_id'], desc))['x'])
-                                for r, desc in region['spectra'].items()},
-                      'review':list(dict.fromkeys(reasons))})
+                      'points':points, 'companion_checks':checks, 'review':list(dict.fromkeys(reasons))})
     keys = {r['key'] for r in study['regions']}
-    missing = []
-    background = (study.get('scenario', '')+' '+study.get('question', '')).lower()
-    copper_question = any(word in background for word in ('铜', 'cu(i)', 'cu(0)', 'cu+'))
-    if copper_question and 'cu2p' not in keys:
-        missing.append('建议提供配对 Cu 2p 窄谱：检查主峰及 Cu(II) 卫星；单靠该区不能区分 Cu(0)/Cu(I)。')
-    if copper_question and 'o1s' not in keys:
-        missing.append('建议提供配对 O 1s 窄谱：检查含氧物种变化；氧增加不能单独证明铜氧化或 Cu(I) 增加。')
-    if copper_question and 'culmm' not in keys and 'cu2p' not in keys:
-        missing.append('需请求配对 Cu LMM：用 Auger 线形及动能区分 Cu(0)/Cu(I)；是否可得以实际提供为准。Al Kα 下动能 = 1486.6 eV − 表观结合能。')
-    if 'cu2p' in keys and 'culmm' not in keys:
-        missing.append('已有 Cu 2p，未提供 Cu LMM；不能仅据此确认 Cu(0)/Cu(I) 的变化。')
-    if 'ni2p' in keys and 'o1s' not in keys:
-        missing.append('Ni 环境比较缺少 O 1s 配套谱，应补充后再核验羟基化解释。')
+    requested, reason = route(study)
+    survey = {}
+    if not study.get('charbench'):
+        reviewed = {check['region'] for item in items for check in item['companion_checks']}
+        for name in requested:
+            if scan_key(name) not in keys | reviewed:
+                missing.append(f'建议核查或补测 {name}')
+        for role, desc in study.get('surveys', {}).items():
+            curve = desc.get('data') or legacy.read_curve(study['case_id'], desc)
+            scans = screen_survey(curve, requested)
+            survey[role] = scans
+            for name in requested:
+                if scan_key(name) not in REGIONS:
+                    continue
+                if name not in scans or weak_signal(scans[name]):
+                    issue = '窗口覆盖不足' if name not in scans else '信号不明确'
+                    missing.append(f"{study['labels'].get(role,role)}全谱 {name} {issue}，需用窄谱核查。")
+    priority = [scan_key(n) for n in requested]
+    items.sort(key=lambda item:priority.index(item['key']) if item['key'] in priority else len(priority))
     from .evidence import oxygen_hypothesis
     practice = study.get('charbench')
     if practice:
         missing.extend(practice.get('blocked',[]))
         missing.extend('未取得 '+name for name in practice.get('unavailable',[]))
-    return {'practice':practice, 'oxygen':oxygen_hypothesis(study) if 'o1s' in keys else '', 'regions':items, 'survey_roles':list(study.get('surveys', {})), 'missing_evidence':missing,
+    return {'practice':practice, 'measurement_plan':{'requested':requested, 'reason':reason, 'survey':survey},
+            'oxygen':oxygen_hypothesis(study) if 'o1s' in keys else '', 'regions':items, 'survey_roles':list(study.get('surveys', {})), 'missing_evidence':missing,
             'note':'谱区根据导入时确认的映射组织；仅有全谱时可探索分峰，化学态确认需独立窄谱和配套证据。'}

@@ -6,7 +6,7 @@ const path = require('node:path');
 const readline = require('node:readline');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..');
-const output = path.join(root, 'tmp', 'browser-contract-'+Date.now());
+const output = path.join(root, 'tmp', 'browser-bundle-'+Date.now());
 fs.mkdirSync(output, { recursive:true });
 const bridge = spawn(path.join(root,'.venv','Scripts','python.exe'), ['-u','-m','tests.browser_bridge',output], {cwd:root,stdio:['pipe','pipe','inherit'],windowsHide:true});
 const pending = new Map();
@@ -47,7 +47,14 @@ function request(method,url,body,headers={}) {
     assert.equal(await page.locator('#region-tabs button').count(),6);
     assert((await page.locator('#plan-count').innerText()).includes('2 全谱'));
     assert.equal(await page.locator('#workflow-summary tbody tr').count()>0,true);
+    assert(await page.locator('.plan-detail').count()>=2);
+    await page.locator('#plan-choice').selectOption('P2');
+    await page.locator('#plan-basis').fill('核对整组观测范围');
+    await page.locator('#plan-form button').click();
+    await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('整组决策已保存'));
     await page.locator('[data-region="o1s"]').click();
+    await page.locator('#interpretation').filter({hasText:'整组方案采用净面积'}).waitFor();
+    await page.locator('#candidate-list [data-model]').first().click();
     await page.locator('.reference-upload > summary').click();
     await page.locator('#comparison-file').setInputFiles(path.join(directory,'fits/o1s_control.csv'));
     await page.locator('#compare-reference').click();
@@ -65,6 +72,7 @@ function request(method,url,body,headers={}) {
     await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('已恢复'),{timeout:60000});
     await page.locator('#comparison-history button').waitFor({state:'attached'});
     assert.equal(await page.locator('#comparison-history button').count(),1);
+    assert.match(await page.locator('#workflow-summary').textContent(),/专家已采纳 P2/);
     assert.deepEqual(errors,[]);
     console.log('Browser passed: 14-file whole-study import, six-region analysis, surveys, reference comparison, persisted results, 1024/768/390/320 layouts. Screenshots: '+output);
   }finally{await browser.close();bridge.stdin.end();bridge.kill();}

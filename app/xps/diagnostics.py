@@ -1,6 +1,8 @@
 """Numerical eligibility is independent from chemical evidence."""
 import math
 
+import numpy as np
+
 
 def aicc(rss, n, model_parameters):
     # The estimated Gaussian noise variance is an additional parameter.
@@ -26,3 +28,21 @@ def diagnose(fit):
         return {'status': 'failed', 'reasons': reasons}
     review = list(fit['warnings'])
     return {'status': 'review_required' if review else 'eligible', 'reasons': review}
+
+
+def measure(curve):
+    x, y = (np.asarray(curve[k]) for k in ('x','y'))
+    n = max(3,len(x)//10)
+    edges = np.r_[0:n,len(x)-n:len(x)]
+    net = y - np.polyval(np.polyfit(x[edges], y[edges], 1), x)
+    noise = np.std(net[edges], ddof=1)
+    peak = int(np.argmax(net))
+    return {'window_eV':[float(x[0]),float(x[-1])], 'maximum_eV':float(x[peak]),
+            'net_height':float(net[peak]), 'snr':round(float(net[peak]/noise),2) if noise else None,
+            'net_area':float(np.trapezoid(net,x))}
+
+
+def weak_signal(stats):
+    if stats['snr'] is None:
+        return stats['net_height'] <= 0
+    return stats['snr'] < 5
